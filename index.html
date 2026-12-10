@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#15192e"><meta name="description" content="No chimney. One parcel. Two terrible ideas. Vote live on how Santa delivers to an HDB flat."><title>Santa vs. the HDB</title></head>
+<body><main class="layout">
+  <header class="mast"><span>🎄 NORTH POLE LOGISTICS</span><span class="badge" id="connection">CONNECTING…</span></header>
+  <section class="hero"><p class="kicker">INCIDENT REPORT / BLOCK 1225</p><h1>Santa vs.<br>the <em>HDB</em></h1><p>No chimney. One parcel. Two terrible ideas.</p></section>
+  <section class="stage" id="stage" data-route="waiting" aria-label="Illustrated HDB block and Santa's parcel">
+    <div class="moon"></div><div class="stars" aria-hidden="true">✦　·　　　　✧　　　·　✦</div>
+    <div class="block" aria-hidden="true"><div class="roof">BLK <strong>1225</strong></div><div class="facade"><div class="windows" id="windows"></div><div class="shaft"><small>LIFT A</small><div class="doors"></div></div></div><div class="deck">VOID DECK &nbsp; ● &nbsp; NO SLEIGH PARKING</div></div>
+    <div class="pole" aria-hidden="true"><span>👕</span><span>🩳</span></div><div class="gift" aria-hidden="true">🎁</div><span class="stageLabel">NORTH POLE CCTV <b>●</b></span>
+  </section>
+  <section class="ballot" aria-label="Vote on a delivery route">
+    <p class="kicker">01 / PICK THE DELIVERY ROUTE</p>
+    <div class="choices">
+      <button id="lift" data-choice="lift" disabled><span class="icon">🛗</span><span><b>Take the lift</b><small>Press all the buttons.</small></span><strong id="liftCount">–</strong></button>
+      <button id="pole" data-choice="pole" disabled><span class="icon">👕</span><span><b>Try the laundry pole</b><small>Trust the bamboo.</small></span><strong id="poleCount">–</strong></button>
+    </div><p class="hint" id="hint" role="status">Connecting to the block…</p>
+  </section>
+  <section class="ending" aria-live="polite"><p class="kicker" id="caseLabel">02 / DELIVERY STATUS</p><h2 id="verdict">Waiting for dispatch</h2><p id="punchline">Vote to see how the delivery goes wrong.</p></section>
+  <footer><span id="roomName"></span><button type="button" id="share">Copy vote link</button><a href="https://supabase.com/" target="_blank" rel="noreferrer">Database + Realtime</a></footer>
+</main><script type="module" src="/src/main.js"></script></body></html>

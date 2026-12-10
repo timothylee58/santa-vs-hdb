@@ -1,0 +1,18 @@
+# Santa vs. the HDB
+No chimney. One parcel. Two terrible ideas. Vote live for the lift or the laundry pole and watch the leading route go wrong together.
+
+## Run it
+1. In a **new Supabase project**, run `setup.sql` once in **SQL Editor**. This creates the votes table, its RLS policies and the Postgres Changes publication.
+2. Copy `.env.example` to `.env.local`. In the Supabase Dashboard's **Connect** dialog, copy the Project URL and the **publishable** key. Do not use the secret/service-role key.
+3. With Node.js 22.12+ installed: `npm ci`, then `npm run dev`. Run `npm test` and `npm run build` to check the project.
+4. Push to a fresh public GitHub repo created during the sprint. Import it into Vercel using the **Vite** preset and add both `VITE_` variables in Vercel before deploying. No server or Edge Function required.
+
+## Two-device demo
+Open the same HTTPS URL on your laptop and phone. Wait for both to show **LIVE**, then vote on the phone. The laptop should update without refreshing. Cast the other vote on the laptop to show the tie, then use one more browser/device to break it. Reload to verify the votes persist. Use a fresh link like `?room=demo-2` for each run. Submit the project via your city's Builder Day page before its live timer ends.
+
+> “Santa’s GPS said ‘arrived’. Block 1225 said ‘no chimney’. You decide how Christmas goes wrong.”
+
+## How the two Supabase features are used
+**Database** stores a ballot per room and random browser ID. **Realtime** streams INSERT events for the current room so other screens refresh immediately. If the socket disconnects, polling backs it up and the badge reads SYNCING.
+
+This is a public game: no personal details or credentials are stored. Voting is one ballot per browser ID, not verified identity. RLS allows public read and insert only; clients cannot modify existing ballots.
