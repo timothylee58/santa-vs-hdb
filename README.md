@@ -5,7 +5,7 @@ No chimney. One parcel. Two terrible ideas. Vote live for the lift or the laundr
 1. In a **new Supabase project**, run `setup.sql` once in **SQL Editor**. This creates the votes table, its RLS policies and the Postgres Changes publication.
 2. Copy `.env.example` to `.env.local`. In the Supabase Dashboard's **Connect** dialog, copy the Project URL and the **publishable** key. Do not use the secret/service-role key.
 3. With Node.js 22.12+ installed: `npm ci`, then `npm run dev`. Run `npm test` and `npm run build` to check the project.
-4. Push to a fresh public GitHub repo created during the sprint. Import it into Vercel using the **Vite** preset and add both `VITE_` variables in Vercel before deploying. No server or Edge Function required.
+4. Deploy on Render: **New → Blueprint**, pick this repo, and Render reads `render.yaml` (static site, `npm ci && npm run build`, publishes `dist`). Enter both `VITE_` values when prompted; they are baked in at build time, so redeploy after changing them. No server or Edge Function required.
 
 ## Two-device demo
 Open the same HTTPS URL on your laptop and phone. Wait for both to show **LIVE**, then vote on the phone. The laptop should update without refreshing. Cast the other vote on the laptop to show the tie, then use one more browser/device to break it. Reload to verify the votes persist. Use a fresh link like `?room=demo-2` for each run. Submit the project via your city's Builder Day page before its live timer ends.
