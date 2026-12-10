@@ -1,4 +1,6 @@
 # Santa vs. the HDB
+
+**▶ Play now: https://santa-vs-hdb.onrender.com** (open it on the projector, press *Show join QR*, and phones scan to join)
 No chimney. One parcel. Two terrible ideas. Vote live for the lift or the laundry pole and watch the leading route go wrong together.
 
 ## Run it
