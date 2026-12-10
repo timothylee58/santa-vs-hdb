@@ -20,3 +20,17 @@ test('the lift stops at every floor before reaching the wrong one', () => {
   assert.equal(floorY(1), VOID_DECK);
   assert.ok(floorY(0.5) > 0 && floorY(0.5) < VOID_DECK);
 });
+import { trackSanta, formatCountdown } from './tracker.js';
+test('Santa tracker follows local midnight and reaches Block 1225 at 00:00 SGT', () => {
+  const before = trackSanta(Date.UTC(2026, 11, 10, 12));
+  assert.equal(before.phase, 'before');
+  assert.equal(before.home.at, Date.UTC(2026, 11, 24, 16));
+  const flying = trackSanta(Date.UTC(2026, 11, 24, 15, 30));
+  assert.equal(flying.phase, 'flying');
+  assert.equal(flying.stops[flying.index].name, 'Tokyo');
+  assert.ok(flying.progress > 0 && flying.progress < 1);
+  assert.equal(trackSanta(Date.UTC(2026, 11, 25, 12)).phase, 'done');
+  assert.equal(trackSanta(Date.UTC(2026, 11, 26)).phase, 'before');
+  assert.equal(formatCountdown(90061000), '1d 01h 01m');
+  assert.equal(formatCountdown(65000), '1m 05s');
+});

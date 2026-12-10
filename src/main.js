@@ -1,5 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { ENDINGS, readRoom, leadingRoute } from './story.js';
+import { mountTracker } from './trackerUI.js';
+import { mountFlyover } from './flyover.js';
 import './style.css';
 
 const $ = (id) => document.getElementById(id);
@@ -10,6 +12,10 @@ const buttons = [...document.querySelectorAll('[data-choice]')];
 let voter, voted = null, busy = false, ready = false, refreshVersion = 0, live = false;
 $('roomName').textContent = 'ROOM: ' + room;
 for (let i = 0; i < 24; i++) $('windows').append(document.createElement('span'));
+
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const flyover = mountFlyover({ reducedMotion });
+mountTracker({ onFlyover: flyover.fly });
 
 // 3D is the default view; the flat illustration holds the layout while Three.js loads and stays as the fallback.
 let scene3d = null;
@@ -23,7 +29,7 @@ function setView(view) {
 }
 toggle.addEventListener('click', (e) => { const v = e.target.closest('button')?.dataset.view; if (v) setView(v); });
 import('./scene3d.js').then(({ mountScene }) => {
-  scene3d = mountScene(stage, { reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches });
+  scene3d = mountScene(stage, { reducedMotion });
   scene3d.setRoute(stage.dataset.route);
   toggle.hidden = false;
   let saved = null;
@@ -50,14 +56,52 @@ function controls() {
     b.setAttribute('aria-pressed', String(voted === b.dataset.choice));
   }
 }
+// Numbers count up rather than snap, and each new vote pops its button and bursts at the parcel.
+const shown = { lift: 0, pole: 0 };
+let last = null;
+function countTo(choice, target) {
+  const el = $(choice + 'Count');
+  const start = shown[choice];
+  shown[choice] = target;
+  if (reducedMotion || start === target || last === null) { el.textContent = target; return; }
+  const t0 = performance.now();
+  const step = (t) => {
+    const k = Math.min((t - t0) / 400, 1);
+    el.textContent = Math.round(start + (target - start) * (1 - (1 - k) ** 3));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function pop(choice) {
+  const b = $(choice);
+  b.classList.remove('pop');
+  void b.offsetWidth;
+  b.classList.add('pop');
+  scene3d?.burst(choice);
+}
+const LEAD_TEXT = { lift: 'The lift takes the lead!', pole: 'The laundry pole takes the lead!', tie: 'It’s a tie!' };
+function leadMoment(route) {
+  const banner = $('leadBanner');
+  banner.textContent = LEAD_TEXT[route];
+  stage.classList.remove('lead');
+  void stage.offsetWidth;
+  stage.classList.add('lead');
+  scene3d?.celebrate();
+}
 function render(lift, pole) {
-  $('liftCount').textContent = lift;
-  $('poleCount').textContent = pole;
+  if (last) {
+    if (lift > last.lift) pop('lift');
+    if (pole > last.pole) pop('pole');
+  }
+  countTo('lift', lift);
+  countTo('pole', pole);
   const route = leadingRoute(lift, pole);
   if (stage.dataset.route !== route) {
+    if (last && route !== 'waiting') leadMoment(route);
     stage.dataset.route = route;
     scene3d?.setRoute(route);
   }
+  last = { lift, pole };
   $('caseLabel').textContent = '02 / DELIVERY STATUS · ' + (lift + pole) + ' VOTES';
   $('verdict').textContent = ENDINGS[route][0];
   $('punchline').textContent = ENDINGS[route][1];

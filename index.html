@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#3fa9f5"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;800&display=swap" rel="stylesheet"><meta name="description" content="No chimney. One parcel. Two terrible ideas. Vote live on how Santa delivers to an HDB flat."><title>Santa vs. the HDB</title></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#121c44"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;800&display=swap" rel="stylesheet"><meta name="description" content="No chimney. One parcel. Two terrible ideas. Vote live on how Santa delivers to an HDB flat."><title>Santa vs. the HDB</title></head>
 <body><div class="snow" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><main class="layout">
   <header class="mast"><span>🎄 NORTH POLE LOGISTICS</span><span class="badge" id="connection">CONNECTING…</span></header>
   <section class="hero"><p class="kicker">INCIDENT REPORT / BLOCK 1225</p><h1>Santa vs.<br>the <em>HDB</em></h1><p>No chimney. One parcel. Two terrible ideas.</p></section>
@@ -7,7 +7,7 @@
     <div class="flat" aria-hidden="true"><div class="moon"></div><div class="cloud c1"></div><div class="cloud c2"></div><div class="sleigh">🛷🦌</div><div class="ground"></div>
     <div class="block"><div class="roof">BLK <strong>1225</strong></div><div class="facade"><div class="windows" id="windows"></div><div class="shaft"><small>LIFT A</small><div class="doors"></div></div></div><div class="deck">VOID DECK &nbsp; ● &nbsp; NO SLEIGH PARKING</div></div>
     <div class="pole"><span>👕</span><span>🩳</span></div><div class="gift">🎁</div></div>
-    <span class="stageLabel">NORTH POLE CCTV <b>●</b></span><span class="liftChip" hidden aria-hidden="true"></span><span class="dragHint" aria-hidden="true">Drag to look around · tap the parcel</span>
+    <span class="stageLabel">NORTH POLE CCTV <b>●</b></span><span class="flash" aria-hidden="true"></span><span class="leadBanner" id="leadBanner" aria-hidden="true"></span><span class="liftChip" hidden aria-hidden="true"></span><span class="dragHint" aria-hidden="true">Drag to look around · tap the parcel</span>
     <div class="viewToggle" role="group" aria-label="Scene view" hidden><button type="button" data-view="3d" aria-pressed="true">3D</button><button type="button" data-view="flat" aria-pressed="false">Flat</button></div>
   </section>
   <section class="ballot" aria-label="Vote on a delivery route">
@@ -18,5 +18,22 @@
     </div><p class="hint" id="hint" role="status">Connecting to the block…</p>
   </section>
   <section class="ending" aria-live="polite"><p class="kicker" id="caseLabel">02 / DELIVERY STATUS</p><h2 id="verdict">Waiting for dispatch</h2><p id="punchline">Vote to see how the delivery goes wrong.</p></section>
+  <section class="tracker" aria-labelledby="trackerTitle">
+    <p class="kicker">03 / SANTA TRACKER</p>
+    <h2 id="trackerTitle">Locating Santa…</h2>
+    <p class="countdown"><span id="trackerLabel">&nbsp;</span><strong id="trackerCount">&nbsp;</strong></p>
+    <div class="route" id="route" aria-hidden="true"><div class="routeFill" id="routeFill"></div><span class="routeSleigh" id="routeSleigh">🛷</span></div>
+    <div class="routeEnds" aria-hidden="true"><span>North Pole</span><span class="routeHome" id="routeHome">Block 1225</span><span>Home</span></div>
+    <div class="trackerFoot"><p id="trackerNext">&nbsp;</p><button type="button" id="wave">Wave at Santa <span aria-hidden="true">👋</span></button></div>
+    <p class="waveBack" id="waveBack" role="status"></p>
+  </section>
   <footer><span id="roomName"></span><button type="button" id="share">Copy vote link</button><a href="https://supabase.com/" target="_blank" rel="noreferrer">Database + Realtime</a></footer>
-</main><script type="module" src="/src/main.js"></script></body></html>
+</main><div class="flyover" id="flyover" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><svg viewBox="0 0 230 84" width="230" height="84">
+  <path d="M86 40 C120 30 150 34 196 38" stroke="#ffc83d" stroke-width="2" fill="none"/>
+  <g class="deer"><ellipse cx="128" cy="44" rx="17" ry="7.5" fill="#8a5a3c"/><circle cx="145" cy="35" r="5.5" fill="#8a5a3c"/><path d="M143 30 l-3 -9 M141 25 l-5 -2 M147 30 l2 -9 M148 25 l5 -3" stroke="#5b3a26" stroke-width="2.2" stroke-linecap="round"/><path d="M118 50 l-4 10 M124 51 l-1 10 M134 51 l3 9 M140 49 l6 8" stroke="#5b3a26" stroke-width="2.5" stroke-linecap="round"/></g>
+  <g class="deer lead"><ellipse cx="178" cy="40" rx="17" ry="7.5" fill="#8a5a3c"/><circle cx="195" cy="31" r="5.5" fill="#8a5a3c"/><path d="M193 26 l-3 -9 M191 21 l-5 -2 M197 26 l2 -9 M198 21 l5 -3" stroke="#5b3a26" stroke-width="2.2" stroke-linecap="round"/><path d="M168 46 l-4 10 M174 47 l-1 10 M184 47 l3 9 M190 45 l6 8" stroke="#5b3a26" stroke-width="2.5" stroke-linecap="round"/><circle class="nose" cx="201" cy="32" r="3" fill="#ff2b2b"/></g>
+  <circle cx="26" cy="30" r="12" fill="#8a5a3c"/><circle cx="44" cy="34" r="13" fill="#d63a31"/><circle cx="52" cy="21" r="6.5" fill="#ffd7b5"/><ellipse cx="55" cy="27" rx="6.5" ry="5" fill="#fff"/><path d="M45 17 L60 15 L48 4 Z" fill="#d63a31"/><rect x="44" y="14" width="17" height="4" rx="2" fill="#fff"/><circle cx="48" cy="4" r="2.8" fill="#fff"/>
+  <rect x="14" y="36" width="72" height="22" rx="9" fill="#d63a31"/><rect x="14" y="36" width="72" height="5" rx="2.5" fill="#ffc83d"/>
+  <path d="M8 66 H86 Q98 66 100 56" stroke="#ffc83d" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M28 58 v8 M70 58 v8" stroke="#ffc83d" stroke-width="3"/>
+</svg></div>
+<script type="module" src="/src/main.js"></script></body></html>

@@ -40,6 +40,21 @@ function labelTexture(lines, { w = 512, h = 256, bg = null, fg = '#fff', font = 
   return tex;
 }
 
+function glowTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.35, 'rgba(255,255,255,.45)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export function mountScene(stage, { reducedMotion = false } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -51,9 +66,11 @@ export function mountScene(stage, { reducedMotion = false } = {}) {
   stage.prepend(canvas);
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0xb98bc9, 38, 80);
+  scene.fog = new THREE.Fog(0x5b4f9e, 40, 85);
   const camera = new THREE.PerspectiveCamera(35, 2, 0.1, 200);
   const ramp = toonRamp();
+  const glow = glowTexture();
+  const glowMat = (color, opacity = 0.9) => new THREE.SpriteMaterial({ map: glow, color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false });
   const mats = new Map();
   const toon = (color) => {
     if (!mats.has(color)) mats.set(color, new THREE.MeshToonMaterial({ color, gradientMap: ramp }));
@@ -67,8 +84,11 @@ export function mountScene(stage, { reducedMotion = false } = {}) {
     return m;
   };
 
-  scene.add(new THREE.HemisphereLight(0xffe2c6, 0x7c6fd6, 1.6));
-  const sun = new THREE.DirectionalLight(0xfff1d6, 2.4);
+  scene.add(new THREE.HemisphereLight(0xb7c4ff, 0x5a4a9a, 1.35));
+  const lamp = new THREE.PointLight(0xffb86b, 30, 14, 1.6);
+  lamp.position.set(2, 1.1, 4);
+  scene.add(lamp);
+  const sun = new THREE.DirectionalLight(0xdfe8ff, 1.9);
   sun.position.set(-14, 22, 16);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
@@ -128,6 +148,21 @@ export function mountScene(stage, { reducedMotion = false } = {}) {
     }
   }
   scene.add(windows);
+  const haloGeo = new THREE.PlaneGeometry(1.5, 1.2);
+  const halos = new THREE.InstancedMesh(haloGeo, new THREE.MeshBasicMaterial({ map: glow, color: COLORS.lit, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }), windows.count);
+  const lit = new Array(windows.count).fill(false);
+  function setWindow(i, on, color) {
+    windows.setColorAt(i, color);
+    lit[i] = on;
+    windows.getMatrixAt(i, tmp.matrix);
+    tmp.matrix.decompose(tmp.position, tmp.quaternion, tmp.scale);
+    tmp.position.z = FRONT + 0.07;
+    tmp.scale.setScalar(on ? 1 : 0);
+    tmp.updateMatrix();
+    halos.setMatrixAt(i, tmp.matrix);
+  }
+  { const c = new THREE.Color(); for (let i = 0; i < windows.count; i++) { windows.getColorAt(i, c); setWindow(i, c.equals(winColors[1]), c.clone()); } }
+  scene.add(halos);
 
   // Lift core with a glass slot so the car is visible climbing.
   const core = box(2, H + 1.2, 2.6, COLORS.core, CORE_X, (H + 1.2) / 2, 0);
@@ -171,6 +206,9 @@ export function mountScene(stage, { reducedMotion = false } = {}) {
     const b = new THREE.Mesh(bulbGeo, new THREE.MeshBasicMaterial({ color: bulbColors[i % 4] }));
     b.position.set(-W / 2 + 0.2 + i * ((W - 0.4) / 25), H + 0.02 - Math.sin((i % 5) / 4 * Math.PI) * 0.12, FRONT + 0.22);
     scene.add(b);
+    const halo = new THREE.Sprite(glowMat(bulbColors[i % 4], 0.8));
+    halo.scale.setScalar(0.7);
+    b.add(halo);
     bulbs.push(b);
   }
 
@@ -185,6 +223,9 @@ export function mountScene(stage, { reducedMotion = false } = {}) {
     const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.22), new THREE.MeshBasicMaterial({ color: COLORS.ribbon }));
     star.position.y = 3.05;
     tree.add(star);
+    const starGlow = new THREE.Sprite(glowMat(COLORS.ribbon, 0.8));
+    starGlow.scale.setScalar(1.3);
+    star.add(starGlow);
     tree.position.set(x, 0, z);
     tree.scale.setScalar(s);
     scene.add(tree);
@@ -227,8 +268,45 @@ export function mountScene(stage, { reducedMotion = false } = {}) {
   const nose = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2b2b }));
   nose.position.set(3.17, 0.55, 0);
   sleigh.add(nose);
+  const noseGlow = new THREE.Sprite(glowMat(0xff2b2b, 1));
+  noseGlow.scale.setScalar(1.1);
+  nose.add(noseGlow);
   sleigh.scale.setScalar(0.9);
   scene.add(sleigh);
+
+  const starGeo = new THREE.BufferGeometry();
+  const starPos = new Float32Array(160 * 3);
+  for (let i = 0; i < 160; i++) {
+    const a = (Math.random() - 0.5) * Math.PI * 1.4;
+    starPos.set([Math.sin(a) * 60, 14 + Math.random() * 30, -Math.cos(a) * 60], i * 3);
+  }
+  starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+  scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xfff4c7, size: 0.35, fog: false, transparent: true, opacity: 0.9 })));
+
+  // Pooled confetti: one instanced mesh, slots recycled, nothing allocated per vote.
+  const POOL = 90;
+  const confetti = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, 0.16, 0.04), new THREE.MeshBasicMaterial(), POOL);
+  confetti.frustumCulled = false;
+  const parts = Array.from({ length: POOL }, () => ({ life: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), r: 0 }));
+  let slot = 0;
+  for (let i = 0; i < POOL; i++) { tmp.scale.setScalar(0); tmp.updateMatrix(); confetti.setMatrixAt(i, tmp.matrix); confetti.setColorAt(i, new THREE.Color(0xffffff)); }
+  scene.add(confetti);
+  const confettiColor = new THREE.Color();
+  function emit(at, colors, n, speed) {
+    for (let k = 0; k < n; k++) {
+      const q = parts[slot];
+      q.life = 1;
+      q.p.copy(at);
+      q.v.set((Math.random() - 0.5) * speed, Math.random() * speed * 0.8 + speed * 0.4, (Math.random() - 0.5) * speed);
+      q.r = Math.random() * 6;
+      confetti.setColorAt(slot, confettiColor.set(colors[k % colors.length]));
+      slot = (slot + 1) % POOL;
+    }
+    confetti.instanceColor.needsUpdate = true;
+    kick();
+  }
+  let shake = 0;
+  let shakeY = 0;
 
   const flakes = 380;
   const snowGeo = new THREE.BufferGeometry();
@@ -385,8 +463,10 @@ export function mountScene(stage, { reducedMotion = false } = {}) {
       snowGeo.attributes.position.needsUpdate = true;
       if (Math.random() < dt * 1.5) {
         const i = Math.floor(Math.random() * windows.count);
-        windows.setColorAt(i, winColors[Math.random() < 0.5 ? 1 : 0]);
+        const on = Math.random() < 0.5;
+        setWindow(i, on, winColors[on ? 1 : 0]);
         windows.instanceColor.needsUpdate = true;
+        halos.instanceMatrix.needsUpdate = true;
       }
       if (now - idleSince > 2.5) {
         const off = camera.position.clone().sub(controls.target);
@@ -399,6 +479,25 @@ export function mountScene(stage, { reducedMotion = false } = {}) {
       sleigh.rotation.set(0, Math.PI, 0);
     }
 
+    let alive = false;
+    parts.forEach((q, i) => {
+      if (q.life > 0) {
+        q.life -= dt / 0.9;
+        q.v.y -= 9 * dt;
+        q.p.addScaledVector(q.v, dt);
+        tmp.position.copy(q.p);
+        tmp.rotation.set(q.r + now * 6, q.r * 2 + now * 4, 0);
+        tmp.scale.setScalar(Math.max(q.life, 0));
+        alive = true;
+      } else tmp.scale.setScalar(0);
+      tmp.updateMatrix();
+      confetti.setMatrixAt(i, tmp.matrix);
+    });
+    confetti.instanceMatrix.needsUpdate = true;
+    camera.position.y -= shakeY;
+    shake = Math.max(0, shake - dt * 2.5);
+    shakeY = Math.sin(now * 70) * shake * 0.25;
+    camera.position.y += shakeY;
     core.material = toon(route === 'lift' ? COLORS.coreLit : COLORS.core);
     const goal = focus[route] ?? baseTarget;
     const delta = goal.clone().sub(controls.target).multiplyScalar(reducedMotion ? 1 : 0.04);
@@ -426,6 +525,17 @@ export function mountScene(stage, { reducedMotion = false } = {}) {
       if (!touched) idleSince = timer.getElapsed();
       kick();
     },
-    setPaused(p) { paused = p; kick(); }
+    setPaused(p) { paused = p; kick(); },
+    // Small burst at the parcel for every new vote, in the vote's colour.
+    burst(choice) {
+      if (reducedMotion) return;
+      emit(gift.position, choice === 'lift' ? [COLORS.gift, COLORS.ribbon] : [COLORS.curtain, COLORS.ribbon], 12, 4);
+    },
+    // Lead change: bigger three-colour confetti and a short camera kick.
+    celebrate() {
+      if (reducedMotion) return;
+      emit(gift.position.clone().setY(gift.position.y + 0.5), [COLORS.gift, COLORS.curtain, COLORS.ribbon], 45, 7);
+      shake = 0.6;
+    }
   };
 }
