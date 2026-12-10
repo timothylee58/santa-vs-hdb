@@ -1,6 +1,8 @@
 # Santa vs. the HDB
 No chimney. One parcel. Two terrible ideas. Vote live for the lift or the laundry pole and watch the leading route go wrong together.
 
+Built for Supabase Builder Day Singapore  - https://supabase.com/builderday/city/singapore
+
 ## Run it
 1. In a **new Supabase project**, run `setup.sql` once in **SQL Editor**. This creates the votes table, its RLS policies and the Postgres Changes publication.
 2. Copy `.env.example` to `.env.local`. In the Supabase Dashboard's **Connect** dialog, copy the Project URL and the **publishable** key. Do not use the secret/service-role key.
