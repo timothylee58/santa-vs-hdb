@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { buildEstate } from './estate.js';
 import { VOID_DECK, FLOOR_H, FLOORS, LIFT_TARGET, POLE_FLOOR, ease, floorY, liftFloorAt, liftClimbDuration } from './routes.js';
 
 const W = 12;
@@ -66,8 +67,8 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
   stage.prepend(canvas);
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0x5b4f9e, 40, 85);
-  const camera = new THREE.PerspectiveCamera(35, 2, 0.1, 200);
+  scene.fog = new THREE.Fog(0x5b4f9e, 60, 190);
+  const camera = new THREE.PerspectiveCamera(35, 2, 0.1, 260);
   const ramp = toonRamp();
   const glow = glowTexture();
   const glowMat = (color, opacity = 0.9) => new THREE.SpriteMaterial({ map: glow, color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -96,7 +97,7 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
   sun.shadow.bias = -0.0008;
   scene.add(sun);
 
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(34, 48), toon(COLORS.snow));
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(110, 64), toon(COLORS.snow));
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
@@ -375,6 +376,7 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
   let lastDing = 0;
   let shakeY = 0;
 
+  const estate = buildEstate(scene, toon);
   const flakes = 380;
   const snowGeo = new THREE.BufferGeometry();
   const snowPos = new Float32Array(flakes * 3);
@@ -410,6 +412,9 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
   let from = START.clone();
   let hopStart = -10;
 
+  // Idle and voting show the whole estate; an ending dollies in so the disaster reads.
+  let baseDist = 30;
+  const WIDE = 1.6;
   function fit() {
     const w = stage.clientWidth;
     const h = stage.clientHeight;
@@ -421,7 +426,9 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
     const dir = camera.position.clone().sub(controls.target);
     if (dir.lengthSq() < 0.01) dir.set(0.42, 0.2, 1);
     camera.position.copy(controls.target).add(dir.setLength(dist));
-    controls.minDistance = controls.maxDistance = dist;
+    baseDist = dist;
+    controls.minDistance = dist * 0.9;
+    controls.maxDistance = dist * 1.9;
     camera.updateProjectionMatrix();
     // Phones see the block smaller, so the parcel (the thing to watch) grows to stay readable.
     giftScale = camera.aspect < 1.4 ? 1.4 : 1;
@@ -605,6 +612,7 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
       const a = now * 0.25;
       sleigh.position.set(Math.cos(a) * 11 + 1, 13.2 + Math.sin(now * 1.3) * 0.6, Math.sin(a) * 9 - 1);
       sleigh.rotation.set(0, -a - Math.PI / 2, Math.sin(now * 1.3) * 0.08);
+      estate.update(now);
       for (let i = 0; i < flakes; i++) {
         let y = snowPos[i * 3 + 1] - dt * (0.9 + (i % 5) * 0.18);
         if (y < 0) y += 22;
@@ -650,6 +658,13 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding
     shakeY = Math.sin(now * 70) * shake * 0.25;
     camera.position.y += shakeY;
     core.material = toon(route === 'lift' ? COLORS.coreLit : COLORS.core);
+    {
+      const close = route === 'lift' || route === 'pole' || route === 'tie' || route === 'empty';
+      const want = baseDist * (close ? 1 : WIDE);
+      const off = camera.position.clone().sub(controls.target);
+      const len = off.length();
+      camera.position.copy(controls.target).add(off.setLength(len + (want - len) * (reducedMotion ? 1 : 0.03)));
+    }
     const goal = focus[route] ?? baseTarget;
     const delta = goal.clone().sub(controls.target).multiplyScalar(reducedMotion ? 1 : 0.04);
     controls.target.add(delta);
