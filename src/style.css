@@ -1,7 +1,8 @@
 /* Bright, flat, "holiday village" look: sky gradient, chunky rounded cards with offset shadows, bouncy motion. */
 :root{--sky:#3fa9f5;--sky-2:#8fd3ff;--snow:#fff;--ink:#1d2a44;--red:#d63a31;--red-d:#9f2a23;--green:#1f8a4c;--green-d:#156337;--gold:#ffc83d;--card:#ffffff;--muted:#5b6b86;font-family:Nunito,system-ui,sans-serif;color:var(--ink);font-synthesis:none}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:linear-gradient(180deg,var(--sky) 0%,var(--sky-2) 55%,#e9f6ff 100%);overflow-x:hidden}
+html{background:#3d63b6}
+body{margin:0;min-height:100vh;background:linear-gradient(180deg,#121c44 0%,#23357a 900px,#3d63b6 1800px);overflow-x:hidden}
 button,a{font:inherit}
 button:focus-visible,a:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 h1,h2,.kicker,.mast,.badge,.choices b,footer button{font-family:Fredoka,Nunito,system-ui,sans-serif}
@@ -15,17 +16,20 @@ h1,h2,.kicker,.mast,.badge,.choices b,footer button{font-family:Fredoka,Nunito,s
 
 .layout{position:relative;z-index:1;max-width:760px;margin:auto;padding:1rem clamp(1rem,5vw,2.5rem) 2.5rem}
 .mast,footer{display:flex;align-items:center;justify-content:space-between;gap:.65rem;flex-wrap:wrap}
-.mast{font-weight:700;color:#fff;font-size:.95rem;text-shadow:0 2px 0 #1d6fb066}
+.mast{font-weight:700;color:#fff;font-size:.95rem;text-shadow:0 2px 0 #0b123066}
+.mastRight{display:flex;align-items:center;gap:.5rem}
+#soundToggle{background:#ffffff26;color:#fff;border:2px solid #ffffff55;border-radius:999px;padding:.3rem .75rem;min-height:36px;font:700 .78rem Fredoka,sans-serif;cursor:pointer}
+#soundToggle[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--ink)}
 .badge{background:var(--card);color:var(--green-d);padding:.4rem .85rem;border-radius:999px;font-size:.8rem;font-weight:700;box-shadow:0 4px 0 #1d6fb055}
 
 .hero{margin:1.6rem 0 1.2rem;text-align:center;color:#fff}
-.hero h1{font-size:clamp(3rem,10vw,5.8rem);font-weight:700;line-height:.9;margin:.2em 0 .25em;letter-spacing:-.02em;text-shadow:0 6px 0 #1d6fb0aa}
+.hero h1{font-size:clamp(3rem,10vw,5.8rem);font-weight:700;line-height:.9;margin:.2em 0 .25em;letter-spacing:-.02em;text-shadow:0 6px 0 #0b1230aa}
 .hero h1 em{font-style:normal;color:var(--gold);display:inline-block;animation:bob 2.6s ease-in-out infinite}
 .hero>p:last-child{font-size:clamp(1.05rem,4vw,1.35rem);font-weight:800;margin:.4rem 0}
 .kicker{display:inline-block;font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin:0 0 .6rem;padding:.3rem .7rem;border-radius:999px;background:var(--red);color:#fff}
 .hero .kicker{background:#ffffff33}
 
-.stage{height:clamp(200px,50vw,330px);overflow:hidden;position:relative;border-radius:28px;background:linear-gradient(180deg,#ffb36b 0%,#ff8fa3 45%,#7c6fd6 100%);box-shadow:0 10px 0 #1d6fb055;isolation:isolate;border:5px solid #fff}
+.stage{height:clamp(300px,62vw,440px);overflow:hidden;position:relative;border-radius:28px;background:linear-gradient(180deg,#1b2350 0%,#33387e 40%,#8a5fae 72%,#ff9f80 100%);box-shadow:0 10px 0 #1d6fb055;isolation:isolate;border:5px solid #fff}
 .moon{position:absolute;width:12%;aspect-ratio:1;right:9%;top:10%;border-radius:50%;background:#fff4c7;box-shadow:0 0 0 10px #fff4c733,0 0 0 22px #fff4c71a}
 .cloud{position:absolute;height:14%;background:#fff;border-radius:999px;opacity:.9;animation:drift 22s linear infinite}
 .cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
@@ -65,7 +69,7 @@ h1,h2,.kicker,.mast,.badge,.choices b,footer button{font-family:Fredoka,Nunito,s
 @keyframes bob{50%{transform:translateY(-6px) rotate(-3deg)}}
 @keyframes sway{50%{rotate:8deg}}
 
-.ballot,.ending{margin-top:1.3rem;background:var(--card);border-radius:24px;padding:1.1rem 1.2rem;box-shadow:0 8px 0 #1d6fb040}
+.ballot,.ending,.tracker{margin-top:1.3rem;background:var(--card);border-radius:24px;padding:1.1rem 1.2rem;box-shadow:0 8px 0 #1d6fb040}
 .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
 .choices button{color:#fff;text-align:left;border:0;border-radius:18px;padding:.8rem .9rem;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.55rem;min-height:78px;cursor:pointer;transition:transform .15s,box-shadow .15s,filter .15s}
 #lift{background:var(--red);box-shadow:0 6px 0 var(--red-d)}
@@ -84,9 +88,75 @@ h1,h2,.kicker,.mast,.badge,.choices b,footer button{font-family:Fredoka,Nunito,s
 .ending h2{font-size:clamp(1.3rem,5vw,1.9rem);margin:0;font-weight:700}
 .ending p:last-child{margin:.35rem 0 0;color:var(--muted);font-weight:600}
 
-footer{margin-top:1.3rem;color:#1d4f80;font-weight:800;font-size:.85rem}
-footer a{color:#1d4f80}
+/* Vote feedback and the lead-change moment: flash, then an overshooting banner, gone by 1.6s. */
+.choices button.pop{animation:popB .32s cubic-bezier(.34,1.56,.64,1)}
+@keyframes popB{40%{transform:scale(1.08)}}
+.flash{position:absolute;inset:0;background:var(--gold);opacity:0;pointer-events:none;z-index:3}
+.leadBanner{position:absolute;left:50%;top:42%;z-index:4;pointer-events:none;font:700 clamp(1.1rem,4.6vw,1.9rem) Fredoka,sans-serif;color:var(--ink);background:var(--gold);padding:.45rem 1.1rem;border-radius:16px;box-shadow:0 6px 0 #c99a1f;white-space:nowrap;transform:translate(-50%,-50%) scale(0)}
+.stage.lead .flash{animation:flash .35s ease-out}
+.stage.lead .leadBanner{animation:banner 1.6s both}
+@keyframes flash{0%{opacity:.55}100%{opacity:0}}
+@keyframes banner{0%{transform:translate(-50%,-50%) scale(0) rotate(-6deg)}22%{transform:translate(-50%,-50%) scale(1.1) rotate(2deg)}32%,85%{transform:translate(-50%,-50%) scale(1) rotate(-2deg)}100%{transform:translate(-50%,-50%) scale(0)}}
+
+/* Rounds: one shared countdown, one stamp at the reveal, a replay instead of a paragraph. */
+.roundClock{position:absolute;top:3%;left:50%;transform:translateX(-50%);z-index:3;min-width:2.6em;text-align:center;font:700 clamp(1.6rem,6vw,2.4rem)/1 Fredoka,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);background:#fff;border-radius:16px;padding:.35rem .6rem;box-shadow:0 5px 0 #0003;pointer-events:none}
+.roundClock.hurry{background:var(--red);color:#fff;animation:tickPulse .5s ease-in-out infinite}
+@keyframes tickPulse{50%{transform:translateX(-50%) scale(1.12)}}
+.stamp{position:absolute;left:50%;top:14%;z-index:4;pointer-events:none;max-width:88%;text-align:center;font:700 clamp(.95rem,4vw,1.6rem)/1.15 Fredoka,sans-serif;letter-spacing:.04em;color:var(--red);background:#fffdf5ee;border:5px solid var(--red);border-radius:10px;padding:.45rem .8rem;transform:translate(-50%,-50%) rotate(-6deg) scale(.7)}
+/* Slams in mid-screen, holds, then tucks up top so the disaster stays visible underneath. */
+.stamp.in{animation:stampIn 2.2s both}
+@keyframes stampIn{0%{opacity:0;top:45%;transform:translate(-50%,-50%) rotate(-14deg) scale(2.4)}14%{opacity:1;top:45%;transform:translate(-50%,-50%) rotate(-8deg) scale(1)}70%{top:45%;transform:translate(-50%,-50%) rotate(-8deg) scale(1)}100%{top:14%;transform:translate(-50%,-50%) rotate(-6deg) scale(.7)}}
+.replay{position:absolute;top:3%;right:3%;z-index:4;border:0;border-radius:999px;background:var(--gold);color:var(--ink);font:700 .85rem Fredoka,sans-serif;padding:.45rem .9rem;min-height:40px;cursor:pointer;box-shadow:0 4px 0 #c99a1f}
+.stage[data-route=lift] .replay{top:auto;bottom:12%}
+.roundBar{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin-top:.9rem}
+#startRound{background:var(--ink);color:#fff;border:0;border-radius:999px;padding:.65rem 1.2rem;min-height:44px;font:600 1rem Fredoka,sans-serif;cursor:pointer;box-shadow:0 4px 0 #0b1230}
+#startRound:disabled{opacity:.45;cursor:default}
+#turnout{font:700 .95rem Fredoka,sans-serif;color:var(--ink)}
+
+/* Santa tracker: the countdown is the element that wins; the route strip shows progress at a glance. */
+.tracker .kicker{background:var(--ink)}
+.tracker h2{font-size:clamp(1.15rem,4.4vw,1.5rem);margin:0;font-weight:700}
+.countdown{display:flex;flex-direction:column;margin:.6rem 0 1rem}
+.countdown span{font:700 .78rem Fredoka,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.countdown strong{font:700 clamp(2rem,9vw,3rem)/1.05 Fredoka,sans-serif;color:var(--red);font-variant-numeric:tabular-nums}
+.route{position:relative;height:12px;margin:1.1rem .6rem .4rem;background:#e3ecf7;border-radius:999px}
+.routeFill{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--green),var(--gold));border-radius:inherit;transition:width 1s linear}
+.routeDot{position:absolute;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #b9c6dd}
+.routeDot.passed{box-shadow:0 0 0 2px var(--green-d)}
+.routeDot.home{width:16px;height:16px;margin:-8px 0 0 -8px;background:var(--gold);box-shadow:0 0 0 3px var(--red)}
+.routeSleigh{position:absolute;top:50%;font-size:1.6rem;transform:translate(-50%,-78%) scaleX(-1);transition:left 1s linear;filter:drop-shadow(0 3px 0 #0002)}
+.route[data-phase=flying] .routeSleigh{animation:bobS 1.2s ease-in-out infinite}
+@keyframes bobS{50%{margin-top:-4px}}
+.routeEnds{position:relative;display:flex;justify-content:space-between;align-items:flex-start;font:700 .72rem Fredoka,sans-serif;color:var(--muted);height:3em;margin:0 .1rem}
+.routeHome{position:absolute;top:1.45em;transform:translateX(-50%);color:var(--red);white-space:nowrap}
+.trackerFoot{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;margin-top:.4rem}
+.trackerFoot p{margin:0;color:var(--muted);font-weight:700;font-size:.9rem;flex:1 1 14rem}
+#wave{background:var(--red);color:#fff;border:0;border-radius:999px;padding:.6rem 1.1rem;font:600 .95rem Fredoka,sans-serif;cursor:pointer;box-shadow:0 4px 0 var(--red-d);min-height:44px}
+#wave:active{transform:translateY(3px);box-shadow:0 1px 0 var(--red-d)}
+.waveBack{margin:.5rem 0 0;min-height:1.2em;font-weight:800;color:var(--green-d);font-size:.9rem}
+
+/* Whole-page fly-over: fixed, click-through, crosses on an arc with a sparkle trail. */
+.flyover{position:fixed;left:0;top:0;z-index:5;pointer-events:none;opacity:0;will-change:transform}
+.flyover svg{display:block;width:clamp(150px,24vw,230px);height:auto;filter:drop-shadow(0 6px 0 #1d6fb033)}
+.flyover.go{animation:flyX 9s linear both}
+.flyover.go svg{animation:flyBob 1.1s ease-in-out infinite}
+.flyover .lead .nose{filter:drop-shadow(0 0 4px #ff2b2b)}
+.flyover i{position:absolute;top:58%;width:7px;height:7px;background:var(--gold);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:twinkle 1s ease-in-out infinite}
+.flyover i:nth-child(1){left:-8px}.flyover i:nth-child(2){left:-28px;top:40%;animation-delay:-.3s}.flyover i:nth-child(3){left:-50px;top:66%;animation-delay:-.6s;background:#fff}.flyover i:nth-child(4){left:-74px;top:48%;animation-delay:-.2s}.flyover i:nth-child(5){left:-100px;top:60%;animation-delay:-.8s;background:#fff}
+@keyframes flyX{0%{opacity:1;transform:translate(-260px,var(--y0,30vh)) rotate(-6deg)}50%{transform:translate(45vw,var(--y1,10vh)) rotate(0)}100%{opacity:1;transform:translate(calc(100vw + 60px),calc(var(--y1,10vh) - 4vh)) rotate(-4deg)}}
+@keyframes flyBob{50%{transform:translateY(-8px) rotate(2deg)}}
+@keyframes twinkle{50%{transform:scale(.4);opacity:.4}}
+
+footer{margin-top:1.3rem;color:#dfe9ff;font-weight:800;font-size:.85rem}
+footer a{color:#dfe9ff}
 footer button{background:var(--gold);color:var(--ink);border:0;border-radius:999px;padding:.6rem 1.1rem;font-weight:600;cursor:pointer;box-shadow:0 4px 0 #c99a1f}
+#showQr{background:#fff;box-shadow:0 4px 0 #b9c6dd}
+#qrDialog{border:0;border-radius:24px;padding:1.5rem;text-align:center;box-shadow:0 12px 0 #0003;max-width:min(92vw,420px)}
+#qrDialog::backdrop{background:#0b1230cc}
+#qrDialog h2{margin:0 0 .8rem;font:700 1.8rem Fredoka,sans-serif}
+#qrCanvas{width:min(70vw,320px);height:auto;image-rendering:pixelated}
+#qrLink{font-weight:800;word-break:break-all;color:var(--muted)}
+#qrClose{border:0;border-radius:999px;background:var(--ink);color:#fff;padding:.6rem 1.4rem;font:600 1rem Fredoka,sans-serif;cursor:pointer;min-height:44px}
 footer button:active{transform:translateY(3px);box-shadow:0 1px 0 #c99a1f}
 
 @media(max-width:440px){.choices button{grid-template-columns:auto 1fr;grid-template-areas:"icon count" "text text";align-items:start;font-size:.85rem;gap:.5rem}.choices button .icon{grid-area:icon}.choices button>span:nth-child(2){grid-area:text}.choices strong{grid-area:count;justify-self:end;font-size:1.2rem}}

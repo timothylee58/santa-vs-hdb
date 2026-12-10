@@ -14,7 +14,9 @@
   "license": "ISC",
   "type": "module",
   "dependencies": {
-    "@supabase/supabase-js": "2.120.0"
+    "@supabase/supabase-js": "2.120.0",
+    "qrcode": "1.5.4",
+    "three": "0.187.0"
   },
   "devDependencies": {
     "vite": "8.4.2"
