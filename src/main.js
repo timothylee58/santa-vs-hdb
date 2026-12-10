@@ -115,8 +115,8 @@ function connect() {
   }, () => {
     clearTimeout(pending);
     pending = setTimeout(refresh, 100);
-  }).subscribe((status) => {
-    live = status === 'SUBSCRIBED';
+  }).subscribe((channelState) => {
+    live = channelState === 'SUBSCRIBED';
     if (ready) status(live ? '● LIVE' : 'SYNCING', live ? 'live' : 'sync');
     if (live) refresh();
   });
