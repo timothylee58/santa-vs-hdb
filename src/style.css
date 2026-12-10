@@ -98,6 +98,21 @@ h1,h2,.kicker,.mast,.badge,.choices b,footer button{font-family:Fredoka,Nunito,s
 @keyframes flash{0%{opacity:.55}100%{opacity:0}}
 @keyframes banner{0%{transform:translate(-50%,-50%) scale(0) rotate(-6deg)}22%{transform:translate(-50%,-50%) scale(1.1) rotate(2deg)}32%,85%{transform:translate(-50%,-50%) scale(1) rotate(-2deg)}100%{transform:translate(-50%,-50%) scale(0)}}
 
+/* Rounds: one shared countdown, one stamp at the reveal, a replay instead of a paragraph. */
+.roundClock{position:absolute;top:3%;left:50%;transform:translateX(-50%);z-index:3;min-width:2.6em;text-align:center;font:700 clamp(1.6rem,6vw,2.4rem)/1 Fredoka,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);background:#fff;border-radius:16px;padding:.35rem .6rem;box-shadow:0 5px 0 #0003;pointer-events:none}
+.roundClock.hurry{background:var(--red);color:#fff;animation:tickPulse .5s ease-in-out infinite}
+@keyframes tickPulse{50%{transform:translateX(-50%) scale(1.12)}}
+.stamp{position:absolute;left:50%;top:14%;z-index:4;pointer-events:none;max-width:88%;text-align:center;font:700 clamp(.95rem,4vw,1.6rem)/1.15 Fredoka,sans-serif;letter-spacing:.04em;color:var(--red);background:#fffdf5ee;border:5px solid var(--red);border-radius:10px;padding:.45rem .8rem;transform:translate(-50%,-50%) rotate(-6deg) scale(.7)}
+/* Slams in mid-screen, holds, then tucks up top so the disaster stays visible underneath. */
+.stamp.in{animation:stampIn 2.2s both}
+@keyframes stampIn{0%{opacity:0;top:45%;transform:translate(-50%,-50%) rotate(-14deg) scale(2.4)}14%{opacity:1;top:45%;transform:translate(-50%,-50%) rotate(-8deg) scale(1)}70%{top:45%;transform:translate(-50%,-50%) rotate(-8deg) scale(1)}100%{top:14%;transform:translate(-50%,-50%) rotate(-6deg) scale(.7)}}
+.replay{position:absolute;top:3%;right:3%;z-index:4;border:0;border-radius:999px;background:var(--gold);color:var(--ink);font:700 .85rem Fredoka,sans-serif;padding:.45rem .9rem;min-height:40px;cursor:pointer;box-shadow:0 4px 0 #c99a1f}
+.stage[data-route=lift] .replay{top:auto;bottom:12%}
+.roundBar{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin-top:.9rem}
+#startRound{background:var(--ink);color:#fff;border:0;border-radius:999px;padding:.65rem 1.2rem;min-height:44px;font:600 1rem Fredoka,sans-serif;cursor:pointer;box-shadow:0 4px 0 #0b1230}
+#startRound:disabled{opacity:.45;cursor:default}
+#turnout{font:700 .95rem Fredoka,sans-serif;color:var(--ink)}
+
 /* Santa tracker: the countdown is the element that wins; the route strip shows progress at a glance. */
 .tracker .kicker{background:var(--ink)}
 .tracker h2{font-size:clamp(1.15rem,4.4vw,1.5rem);margin:0;font-weight:700}
@@ -135,6 +150,13 @@ h1,h2,.kicker,.mast,.badge,.choices b,footer button{font-family:Fredoka,Nunito,s
 footer{margin-top:1.3rem;color:#dfe9ff;font-weight:800;font-size:.85rem}
 footer a{color:#dfe9ff}
 footer button{background:var(--gold);color:var(--ink);border:0;border-radius:999px;padding:.6rem 1.1rem;font-weight:600;cursor:pointer;box-shadow:0 4px 0 #c99a1f}
+#showQr{background:#fff;box-shadow:0 4px 0 #b9c6dd}
+#qrDialog{border:0;border-radius:24px;padding:1.5rem;text-align:center;box-shadow:0 12px 0 #0003;max-width:min(92vw,420px)}
+#qrDialog::backdrop{background:#0b1230cc}
+#qrDialog h2{margin:0 0 .8rem;font:700 1.8rem Fredoka,sans-serif}
+#qrCanvas{width:min(70vw,320px);height:auto;image-rendering:pixelated}
+#qrLink{font-weight:800;word-break:break-all;color:var(--muted)}
+#qrClose{border:0;border-radius:999px;background:var(--ink);color:#fff;padding:.6rem 1.4rem;font:600 1rem Fredoka,sans-serif;cursor:pointer;min-height:44px}
 footer button:active{transform:translateY(3px);box-shadow:0 1px 0 #c99a1f}
 
 /* 3D view: the canvas fades in over the flat illustration, which stays mounted as the loading placeholder and fallback. */

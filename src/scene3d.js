@@ -55,7 +55,7 @@ function glowTexture() {
   return tex;
 }
 
-export function mountScene(stage, { reducedMotion = false, onLiftFloor } = {}) {
+export function mountScene(stage, { reducedMotion = false, onLiftFloor, onEnding } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -163,6 +163,14 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor } = {}) {
   }
   { const c = new THREE.Color(); for (let i = 0; i < windows.count; i++) { windows.getColorAt(i, c); setWindow(i, c.equals(winColors[1]), c.clone()); } }
   scene.add(halos);
+  const order = [...Array(windows.count).keys()].sort((a, b) => ((a * 7919) % 97) - ((b * 7919) % 97));
+  let turnout = -1;
+  function lightTurnout(n) {
+    // During a round every vote switches on a few more flats.
+    order.forEach((idx, k) => setWindow(idx, k < n * 4, winColors[k < n * 4 ? 1 : 0]));
+    windows.instanceColor.needsUpdate = true;
+    halos.instanceMatrix.needsUpdate = true;
+  }
 
   // Lift core with a glass slot so the car is visible climbing.
   const core = box(2, H + 1.2, 2.6, COLORS.core, CORE_X, (H + 1.2) / 2, 0);
@@ -177,6 +185,7 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor } = {}) {
   const clothColors = [0xffffff, 0x3fa9f5, 0xff8fa3, 0xffc83d, 0x1f8a4c, 0xd63a31];
   const poleGeo = new THREE.CylinderGeometry(0.05, 0.05, 2.2, 6);
   poleGeo.rotateX(Math.PI / 2);
+  let heroShorts = null;
   const poleSpots = [[POLE_X, POLE_FLOOR], [-4.9, 3], [1.4, 5], [4.2, 2], [-0.7, 9], [3.5, 8], [-4.2, 6]];
   poleSpots.forEach(([x, f], i) => {
     const y = floorY(f) + 0.85;
@@ -194,7 +203,8 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor } = {}) {
       cloth.castShadow = true;
       cloth.userData.phase = i * 1.3 + k;
       scene.add(cloth);
-      clothes.push(cloth);
+      if (i === 0 && k === 1) { heroShorts = cloth; cloth.material = toon(0x3fa9f5); }
+      else clothes.push(cloth);
     }
   });
 
@@ -244,6 +254,51 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor } = {}) {
   gift.add(hook);
   gift.position.copy(START);
   scene.add(gift);
+
+  // Little cast for the endings: Santa (who keeps losing the parcel) and the auntie (who keeps finding it).
+  function person({ body, head = 0xffd7b5, extra }) {
+    const g = new THREE.Group();
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.34, 0.7, 10), toon(body));
+    torso.position.y = 0.45;
+    g.add(torso);
+    const h = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), toon(head));
+    h.position.y = 0.98;
+    g.add(h);
+    extra(g);
+    g.traverse((m) => { m.castShadow = true; });
+    g.scale.setScalar(0);
+    scene.add(g);
+    return g;
+  }
+  const santa = person({ body: COLORS.roof, extra: (g) => {
+    box(0.62, 0.08, 0.62, 0x1d2a44, 0, 0.42, 0, g);
+    const beard = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), toon(0xffffff));
+    beard.position.set(0, 0.88, 0.1);
+    g.add(beard);
+    const hatS = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.42, 10), toon(COLORS.roof));
+    hatS.position.y = 1.3;
+    hatS.rotation.z = 0.3;
+    g.add(hatS);
+    const pom = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), toon(0xffffff));
+    pom.position.set(-0.13, 1.5, 0);
+    g.add(pom);
+  } });
+  const auntie = person({ body: 0xe0457b, extra: (g) => {
+    const bun = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), toon(0x3a3a48));
+    bun.position.set(0, 1.18, -0.05);
+    g.add(bun);
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), toon(0x3a3a48));
+    hair.position.y = 1.0;
+    g.add(hair);
+    box(0.5, 0.06, 0.5, 0xffc83d, 0, 0.12, 0, g);
+  } });
+  const barrier = new THREE.Group();
+  for (let i = 0; i < 5; i++) box(0.36, 0.22, 0.12, i % 2 ? 0x1d2a44 : COLORS.ribbon, CORE_X - 0.72 + i * 0.36, 0.7, 1.45, barrier);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.5), new THREE.MeshBasicMaterial({ map: labelTexture([['UPGRADING', 86, 128]], { w: 512, h: 256, bg: '#ffc83d', fg: '#1d2a44' }) }));
+  sign.position.set(CORE_X, 1.35, 1.46);
+  barrier.add(sign);
+  barrier.visible = false;
+  scene.add(barrier);
 
   const sleigh = new THREE.Group();
   box(1.3, 0.45, 0.7, COLORS.roof, 0, 0, 0, sleigh);
@@ -341,7 +396,8 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor } = {}) {
   // OrbitControls claims every touch; pan-y hands vertical swipes back to the page so the stage never traps scrolling.
   canvas.style.touchAction = 'pan-y';
   const baseTarget = new THREE.Vector3(1.2, 6.6, 0);
-  const focus = { waiting: baseTarget, tie: new THREE.Vector3(1.8, 6.4, 1), lift: new THREE.Vector3(3.6, 6.2, 0.5), pole: new THREE.Vector3(-0.6, 6.4, 1) };
+  const focus = { waiting: baseTarget, tie: new THREE.Vector3(1.8, 6.4, 1), lift: new THREE.Vector3(3.6, 6.2, 0.5), pole: new THREE.Vector3(-1.5, 4.2, 2), round: baseTarget, empty: new THREE.Vector3(0.5, 4, 1) };
+  focus.tie = new THREE.Vector3(-1.5, 5.5, 1);
   controls.target.copy(baseTarget);
   let idleSince = 0;
   let touched = false;
@@ -391,6 +447,22 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor } = {}) {
   const corridor = new THREE.Vector3(CORE_X - 1.6, floorY(LIFT_TARGET) + 0.06 + GIFT / 2, FRONT + 0.2);
   const polePos = new THREE.Vector3(POLE_X, floorY(POLE_FLOOR) + 0.85 - 0.62, FRONT + 2.1);
   const tiePos = new THREE.Vector3(2.4, 6.6, 4.2);
+  const auntieSpot = new THREE.Vector3(CORE_X - 1.5, floorY(LIFT_TARGET) + 0.06, FRONT + 0.25);
+  const shortsHome = heroShorts ? heroShorts.position.clone() : new THREE.Vector3();
+  const voidDeck = new THREE.Vector3(-1.5, GIFT / 2, 1.2);
+  const ENDS = { lift: liftEnd + 2.9, pole: 3.6, tie: 7.2, empty: 1.4 };
+  let endingFired = false;
+  const pop = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2);
+  function stairs(t) {
+    // Zigzag up the outside of the gable end, one flight per storey.
+    const flights = LIFT_TARGET;
+    const k = Math.min(Math.max(t, 0) / 5.5, 1) * flights;
+    const f = Math.floor(Math.min(k, flights - 1e-6));
+    const w = k - f;
+    // Climbs the front corridors, crossing back and forth like the stairwell would.
+    const x = f % 2 ? -1.6 - w * 3.6 : -5.2 + w * 3.6;
+    return v.set(x, floorY(Math.min(k, flights)) + 0.05, FRONT + 0.25);
+  }
 
   function arc(a, b, k, lift) {
     v.lerpVectors(a, b, ease(k));
@@ -403,45 +475,87 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor } = {}) {
     let swing = 0;
     let spin = 0;
     hook.visible = false;
-    if (route === 'waiting') {
+    santa.scale.setScalar(0);
+    auntie.scale.setScalar(0);
+    barrier.visible = route === 'tie';
+    if (heroShorts) {
+      heroShorts.scale.setScalar(1);
+      heroShorts.position.copy(shortsHome);
+      heroShorts.rotation.set(0, Math.PI / 2, Math.sin(now * 2.4) * 0.22);
+    }
+    if (route === 'waiting' || route === 'round') {
       v.lerpVectors(from, START, ease(t / 0.8));
-      v.y += Math.abs(Math.sin(now * 3)) * 0.3;
+      if (route === 'round') {
+        // Nervous parcel: jitters harder as the round runs.
+        const j = 0.05 + Math.min(t / 12, 1) * 0.12;
+        v.x += Math.sin(now * 37) * j;
+        v.y += Math.abs(Math.sin(now * 9)) * 0.25;
+        spin = Math.sin(now * 23) * 0.15;
+      } else v.y += Math.abs(Math.sin(now * 3)) * 0.3;
     } else if (route === 'lift') {
       if (t < 1) arc(from, doorPos, t, 0.6);
       else if (t < liftEnd) {
         carFloor = liftFloorAt(t - 1);
         v.set(CORE_X, floorY(carFloor) + GIFT / 2 + 0.05, 1.85);
       } else {
+        // Wrong floor: the auntie pops out, takes the parcel, walks off. Then Santa steps out, too late.
         carFloor = LIFT_TARGET;
-        const k = Math.min((t - liftEnd) / 0.7, 1);
-        v.set(CORE_X, floorY(LIFT_TARGET) + GIFT / 2 + 0.05, 1.85);
-        arc(v.clone(), corridor, k, 0.8);
-        if (k >= 1) v.y += Math.abs(Math.sin(now * 2.2)) * 0.12;
-        spin = k * Math.PI * 2;
+        const a = t - liftEnd;
+        auntie.scale.setScalar(pop(a / 0.35) * 1.3);
+        const walk = a < 0.6 ? 0 : a < 1.3 ? (a - 0.6) / 0.7 : 1 - Math.min((a - 1.3) / 1.0, 1) * 2.2;
+        auntie.position.copy(auntieSpot).setX(auntieSpot.x + walk * 0.6);
+        auntie.rotation.y = a < 1.3 ? Math.PI / 2 : -Math.PI / 2;
+        auntie.position.y += Math.abs(Math.sin(a * 10)) * 0.05;
+        if (a < 1.1) v.set(CORE_X, floorY(LIFT_TARGET) + GIFT / 2 + 0.05, 1.85);
+        else v.copy(auntie.position).add(new THREE.Vector3(walk < 0.5 ? -0.5 : 0.5, 0.45, 0.35));
+        if (a > 2.3) {
+          santa.scale.setScalar(pop((a - 2.3) / 0.35) * 1.2);
+          santa.position.set(CORE_X, floorY(LIFT_TARGET) + 0.06, 1.95);
+          santa.rotation.y = -0.4 + Math.sin(now * 4) * 0.4;
+        }
       }
     } else if (route === 'pole') {
-      const k = t / 1.4;
-      arc(from, polePos, k, 4.5);
-      spin = Math.min(k, 1) * Math.PI * 3;
-      if (k >= 1) {
-        hook.visible = true;
-        swing = Math.sin(now * 2.1) * 0.28;
-        v.z += Math.sin(swing) * 0.2;
+      // Lands in the shorts, the shorts bulge, then both drop to the snow.
+      const target = shortsHome.clone().add(new THREE.Vector3(0, -0.25, 0));
+      if (t < 1.4) {
+        arc(from, target, t / 1.4, 4.5);
+        spin = (t / 1.4) * Math.PI * 3;
+      } else {
+        const drop = Math.max(0, t - 2.2);
+        const fall = Math.min(4.9 * drop * drop, target.y - 0.3);
+        const landed = fall >= target.y - 0.3;
+        const bounce = landed ? Math.abs(Math.sin((drop - Math.sqrt((target.y - 0.3) / 4.9)) * 9)) * Math.max(0, 0.4 - (drop - 1.2)) : 0;
+        if (heroShorts) {
+          heroShorts.scale.set(2, 2.2 + (t < 2.2 ? Math.sin(t * 20) * 0.15 : 0), 2);
+          heroShorts.position.copy(shortsHome).setY(shortsHome.y - fall + bounce + (landed ? 0.35 : 0));
+          heroShorts.position.z += Math.min(drop, 1) * 0.6;
+          heroShorts.rotation.set(landed ? -1.3 : 0, Math.PI / 2, landed ? 0 : drop * 2);
+        }
+        v.copy(target).setY(target.y - fall + bounce);
+        v.z += Math.min(drop, 1) * 0.6;
+        spin = landed ? 0.4 : drop * 6;
       }
+    } else if (route === 'tie') {
+      // Lift upgrading: Santa takes the stairs, parcel overhead, slowly.
+      santa.scale.setScalar(pop(t / 0.4));
+      if (t < 1.2) santa.position.lerpVectors(START, new THREE.Vector3(-5.2, 0.05, FRONT + 0.25), ease(t / 1.2));
+      else santa.position.copy(stairs(t - 1.2));
+      santa.rotation.y = 0.3;
+      santa.position.y += Math.abs(Math.sin(now * 8)) * 0.06;
+      v.copy(santa.position).add(new THREE.Vector3(0, 1.85 + Math.sin(now * 8) * 0.05, 0));
+      if (t > 6.7) santa.rotation.z = Math.sin(now * 3) * 0.15;
     } else {
-      const k = t / 1.2;
-      arc(from, tiePos, k, 1.5);
-      if (k >= 1) {
-        v.x += Math.sin(now * 2.6) * 1.1;
-        v.y += Math.sin(now * 5.2) * 0.15;
-        swing = Math.cos(now * 2.6) * 0.35;
-      }
+      arc(from, voidDeck, t / 1.2, 0.8);
+    }
+    if (!endingFired && ENDS[route] && t >= ENDS[route]) {
+      endingFired = true;
+      onEnding?.(route);
     }
     const hop = now - hopStart;
     if (hop < 0.6) { v.y += Math.sin((hop / 0.6) * Math.PI) * 1.1; spin += (hop / 0.6) * Math.PI * 2; }
     v.y += (giftScale - 1) * GIFT / 2;
     gift.position.copy(v);
-    gift.rotation.set(swing, spin, route === 'tie' ? swing : 0);
+    gift.rotation.set(swing, spin, 0);
     return carFloor;
   }
 
@@ -498,7 +612,7 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor } = {}) {
         snowPos[i * 3] += Math.sin(now + i) * dt * 0.15;
       }
       snowGeo.attributes.position.needsUpdate = true;
-      if (Math.random() < dt * 1.5) {
+      if (turnout < 0 && Math.random() < dt * 1.5) {
         const i = Math.floor(Math.random() * windows.count);
         const on = Math.random() < 0.5;
         setWindow(i, on, winColors[on ? 1 : 0]);
@@ -554,20 +668,34 @@ export function mountScene(stage, { reducedMotion = false, onLiftFloor } = {}) {
   kick();
 
   return {
-    setRoute(next) {
+    setRoute(next, { instant = false } = {}) {
       if (next === route) return;
-      from = gift.position.clone();
+      from = next === 'round' || next === 'waiting' ? gift.position.clone() : START.clone();
       route = next;
       lastDing = 0;
-      routeStart = timer.getElapsed();
+      endingFired = false;
+      routeStart = timer.getElapsed() - (instant ? 99 : 0);
       if (!touched) idleSince = timer.getElapsed();
       kick();
     },
     setPaused(p) { paused = p; kick(); },
+    replay() {
+      from = START.clone();
+      lastDing = 0;
+      endingFired = false;
+      routeStart = timer.getElapsed();
+      kick();
+    },
+    setTurnout(n) {
+      if (n === turnout) return;
+      turnout = n;
+      if (n >= 0) lightTurnout(n);
+      kick();
+    },
     // Small burst at the parcel for every new vote, in the vote's colour.
     burst(choice) {
       if (reducedMotion) return;
-      emit(gift.position, choice === 'lift' ? [COLORS.gift, COLORS.ribbon] : [COLORS.curtain, COLORS.ribbon], 12, 4);
+      emit(gift.position, choice === 'lift' ? [COLORS.gift, COLORS.ribbon] : choice === 'pole' ? [COLORS.curtain, COLORS.ribbon] : [COLORS.ribbon, 0xffffff], 12, 4);
     },
     // Lead change: bigger three-colour confetti and a short camera kick.
     celebrate() {

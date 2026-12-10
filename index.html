@@ -7,7 +7,7 @@
     <div class="flat" aria-hidden="true"><div class="moon"></div><div class="cloud c1"></div><div class="cloud c2"></div><div class="sleigh">🛷🦌</div><div class="ground"></div>
     <div class="block"><div class="roof">BLK <strong>1225</strong></div><div class="facade"><div class="windows" id="windows"></div><div class="shaft"><small>LIFT A</small><div class="doors"></div></div></div><div class="deck">VOID DECK &nbsp; ● &nbsp; NO SLEIGH PARKING</div></div>
     <div class="pole"><span>👕</span><span>🩳</span></div><div class="gift">🎁</div></div>
-    <span class="stageLabel">NORTH POLE CCTV <b>●</b></span><span class="flash" aria-hidden="true"></span><span class="leadBanner" id="leadBanner" aria-hidden="true"></span><span class="liftChip" hidden aria-hidden="true"></span><span class="dragHint" aria-hidden="true">Drag to look around · tap the parcel</span>
+    <span class="stageLabel">NORTH POLE CCTV <b>●</b></span><span class="flash" aria-hidden="true"></span><span class="leadBanner" id="leadBanner" aria-hidden="true"></span><span class="roundClock" id="roundClock" hidden aria-hidden="true"></span><span class="stamp" id="stamp" hidden></span><button type="button" class="replay" id="replay" hidden>↻ Replay</button><span class="liftChip" hidden aria-hidden="true"></span><span class="dragHint" aria-hidden="true">Drag to look around · tap the parcel</span>
     <div class="viewToggle" role="group" aria-label="Scene view" hidden><button type="button" data-view="3d" aria-pressed="true">3D</button><button type="button" data-view="flat" aria-pressed="false">Flat</button></div>
   </section>
   <section class="ballot" aria-label="Vote on a delivery route">
@@ -15,9 +15,9 @@
     <div class="choices">
       <button id="lift" data-choice="lift" disabled><span class="icon">🛗</span><span><b>Take the lift</b><small>Press all the buttons.</small></span><strong id="liftCount">–</strong></button>
       <button id="pole" data-choice="pole" disabled><span class="icon">👕</span><span><b>Try the laundry pole</b><small>Trust the bamboo.</small></span><strong id="poleCount">–</strong></button>
-    </div><p class="hint" id="hint" role="status">Connecting to the block…</p>
+    </div><div class="roundBar"><button type="button" id="startRound" disabled>Start a 12-second round</button><span id="turnout" aria-live="polite"></span></div><p class="hint" id="hint" role="status">Connecting to the block…</p>
   </section>
-  <section class="ending" aria-live="polite"><p class="kicker" id="caseLabel">02 / DELIVERY STATUS</p><h2 id="verdict">Waiting for dispatch</h2><p id="punchline">Vote to see how the delivery goes wrong.</p></section>
+  <section class="ending" aria-live="polite"><p class="kicker" id="caseLabel">02 / DELIVERY STATUS</p><h2 id="verdict">Santa is parked at the void deck</h2><p id="punchline">Start a 12-second round. Everyone votes, then everyone sees the same disaster.</p></section>
   <section class="tracker" aria-labelledby="trackerTitle">
     <p class="kicker">03 / SANTA TRACKER</p>
     <h2 id="trackerTitle">Locating Santa…</h2>
@@ -27,8 +27,9 @@
     <div class="trackerFoot"><p id="trackerNext">&nbsp;</p><button type="button" id="wave">Wave at Santa <span aria-hidden="true">👋</span></button></div>
     <p class="waveBack" id="waveBack" role="status"></p>
   </section>
-  <footer><span id="roomName"></span><button type="button" id="share">Copy vote link</button><a href="https://supabase.com/" target="_blank" rel="noreferrer">Database + Realtime</a></footer>
-</main><div class="flyover" id="flyover" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><svg viewBox="0 0 230 84" width="230" height="84">
+  <footer><span id="roomName"></span><button type="button" id="share">Copy vote link</button><button type="button" id="showQr">Show join QR</button><a href="https://supabase.com/" target="_blank" rel="noreferrer">Database + Realtime</a></footer>
+</main><dialog id="qrDialog" aria-labelledby="qrTitle"><h2 id="qrTitle">Scan to vote</h2><canvas id="qrCanvas" width="320" height="320"></canvas><p id="qrLink"></p><button type="button" id="qrClose">Close</button></dialog>
+<div class="flyover" id="flyover" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><svg viewBox="0 0 230 84" width="230" height="84">
   <path d="M86 40 C120 30 150 34 196 38" stroke="#ffc83d" stroke-width="2" fill="none"/>
   <g class="deer"><ellipse cx="128" cy="44" rx="17" ry="7.5" fill="#8a5a3c"/><circle cx="145" cy="35" r="5.5" fill="#8a5a3c"/><path d="M143 30 l-3 -9 M141 25 l-5 -2 M147 30 l2 -9 M148 25 l5 -3" stroke="#5b3a26" stroke-width="2.2" stroke-linecap="round"/><path d="M118 50 l-4 10 M124 51 l-1 10 M134 51 l3 9 M140 49 l6 8" stroke="#5b3a26" stroke-width="2.5" stroke-linecap="round"/></g>
   <g class="deer lead"><ellipse cx="178" cy="40" rx="17" ry="7.5" fill="#8a5a3c"/><circle cx="195" cy="31" r="5.5" fill="#8a5a3c"/><path d="M193 26 l-3 -9 M191 21 l-5 -2 M197 26 l2 -9 M198 21 l5 -3" stroke="#5b3a26" stroke-width="2.2" stroke-linecap="round"/><path d="M168 46 l-4 10 M174 47 l-1 10 M184 47 l3 9 M190 45 l6 8" stroke="#5b3a26" stroke-width="2.5" stroke-linecap="round"/><circle class="nose" cx="201" cy="32" r="3" fill="#ff2b2b"/></g>

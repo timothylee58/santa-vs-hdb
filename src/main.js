@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { ENDINGS, readRoom, leadingRoute } from './story.js';
+import { ENDINGS, STAMPS, ROUND_SECONDS, readRoom, roundPhase } from './story.js';
 import { mountTracker } from './trackerUI.js';
 import { mountFlyover } from './flyover.js';
 import { sound } from './audio.js';
@@ -11,6 +11,8 @@ const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const buttons = [...document.querySelectorAll('[data-choice]')];
 let voter, voted = null, busy = false, ready = false, refreshVersion = 0, live = false;
+let round = null, revealSeen = null, db = null;
+let refresh = async () => {};
 $('roomName').textContent = 'ROOM: ' + room;
 for (let i = 0; i < 24; i++) $('windows').append(document.createElement('span'));
 
@@ -49,8 +51,9 @@ function setView(view) {
 }
 toggle.addEventListener('click', (e) => { const v = e.target.closest('button')?.dataset.view; if (v) { sound.click(); setView(v); } });
 import('./scene3d.js').then(({ mountScene }) => {
-  scene3d = mountScene(stage, { reducedMotion, onLiftFloor: (f) => sound.ding(f) });
-  scene3d.setRoute(stage.dataset.route);
+  scene3d = mountScene(stage, { reducedMotion, onLiftFloor: (f) => sound.ding(f), onEnding: showStamp });
+  scene3d.setRoute(stage.dataset.route, { instant: true });
+  if (STAMPS[stage.dataset.route]) showStamp(stage.dataset.route);
   toggle.hidden = false;
   let saved = null;
   try { saved = localStorage.getItem('santa-view'); } catch {}
@@ -58,9 +61,23 @@ import('./scene3d.js').then(({ mountScene }) => {
 }).catch((error) => {
   console.warn('3D view unavailable, showing the flat illustration.', error);
 });
-$('share').addEventListener('click', async () => {
+const voteLink = () => {
   const link = new URL(location.pathname, location.origin);
   link.searchParams.set('room', room);
+  return link;
+};
+// Projector helper: a big QR of this room's link so the audience joins in one scan.
+$('showQr').addEventListener('click', async () => {
+  sound.click();
+  const { toCanvas } = await import('qrcode');
+  const href = voteLink().href;
+  await toCanvas($('qrCanvas'), href, { width: 320, margin: 1, color: { dark: '#1d2a44', light: '#ffffff' } });
+  $('qrLink').textContent = href.replace(/^https?:\/\//, '');
+  $('qrDialog').showModal();
+});
+$('qrClose').addEventListener('click', () => $('qrDialog').close());
+$('share').addEventListener('click', async () => {
+  const link = voteLink();
   try {
     await navigator.clipboard.writeText(link.href);
     $('share').textContent = 'Link copied!';
@@ -71,70 +88,113 @@ $('share').addEventListener('click', async () => {
 });
 
 function controls() {
+  const open = roundPhase(round, Date.now()) === 'open';
   for (const b of buttons) {
-    b.disabled = busy || !ready || !!voted;
+    b.disabled = busy || !ready || !open || !!voted;
     b.setAttribute('aria-pressed', String(voted === b.dataset.choice));
   }
+  const phase = roundPhase(round, Date.now());
+  $('startRound').disabled = busy || !ready || phase === 'open' || phase === 'closing';
 }
-// Numbers count up rather than snap, and each new vote pops its button and bursts at the parcel.
-const shown = { lift: 0, pole: 0 };
-let last = null;
-function countTo(choice, target) {
-  const el = $(choice + 'Count');
-  const start = shown[choice];
-  shown[choice] = target;
-  if (reducedMotion || start === target || last === null) { el.textContent = target; return; }
-  const t0 = performance.now();
-  const step = (t) => {
-    const k = Math.min((t - t0) / 400, 1);
-    el.textContent = Math.round(start + (target - start) * (1 - (1 - k) ** 3));
-    if (k < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
-}
+
 function pop(choice) {
   const b = $(choice);
   b.classList.remove('pop');
   void b.offsetWidth;
   b.classList.add('pop');
-  sound.blip();
-  scene3d?.burst(choice);
 }
-const LEAD_TEXT = { lift: 'The lift takes the lead!', pole: 'The laundry pole takes the lead!', tie: 'It’s a tie!' };
-function leadMoment(route) {
-  const banner = $('leadBanner');
-  banner.textContent = LEAD_TEXT[route];
-  stage.classList.remove('lead');
-  void stage.offsetWidth;
-  stage.classList.add('lead');
-  scene3d?.celebrate();
+
+// The stamp lands when the scene finishes acting out the ending (or at once without 3D).
+function showStamp(route) {
+  if (!STAMPS[route] || stage.dataset.route !== route) return;
+  const el = $('stamp');
+  el.textContent = STAMPS[route];
+  el.hidden = false;
+  el.classList.remove('in');
+  void el.offsetWidth;
+  el.classList.add('in');
+  $('replay').hidden = false;
   sound.sting();
 }
-function render(lift, pole) {
-  if (last) {
-    if (lift > last.lift) pop('lift');
-    if (pole > last.pole) pop('pole');
+function hideStamp() {
+  $('stamp').hidden = true;
+  $('replay').hidden = true;
+}
+$('replay').addEventListener('click', () => {
+  sound.click();
+  hideStamp();
+  if (scene3d && stage.dataset.view === '3d') scene3d.replay();
+  else showStamp(stage.dataset.route);
+});
+
+function setRoute(route, instant) {
+  if (stage.dataset.route === route) return;
+  stage.dataset.route = route;
+  hideStamp();
+  scene3d?.setRoute(route, { instant });
+  if (!scene3d || stage.dataset.view !== '3d') setTimeout(() => showStamp(route), instant ? 0 : 900);
+}
+
+function show(lift, pole, total) {
+  const phase = roundPhase(round, Date.now());
+  const n = round ? '#' + round.round_no + ' ' : '';
+  if (phase === 'open' || phase === 'closing') {
+    // Suspense: the split stays hidden until the server closes the round.
+    $('liftCount').textContent = '?';
+    $('poleCount').textContent = '?';
+    $('turnout').textContent = `${total} ${total === 1 ? 'vote' : 'votes'} in`;
+    scene3d?.setTurnout(total);
+    setRoute('round', false);
+    $('caseLabel').textContent = `02 / ROUND ${n}· ${total} VOTES SO FAR`;
+    $('verdict').textContent = phase === 'open' ? ENDINGS.round[0] : 'Counting the votes…';
+    $('punchline').textContent = ENDINGS.round[1];
+    return;
   }
-  countTo('lift', lift);
-  countTo('pole', pole);
-  const route = leadingRoute(lift, pole);
-  if (stage.dataset.route !== route) {
-    if (last && route !== 'waiting') leadMoment(route);
-    stage.dataset.route = route;
-    scene3d?.setRoute(route);
-  }
-  last = { lift, pole };
-  $('caseLabel').textContent = '02 / DELIVERY STATUS · ' + (lift + pole) + ' VOTES';
+  $('liftCount').textContent = lift;
+  $('poleCount').textContent = pole;
+  $('turnout').textContent = round ? `Round ${round.round_no}: ${lift + pole} ${lift + pole === 1 ? 'vote' : 'votes'}` : '';
+  scene3d?.setTurnout(-1);
+  const route = round ? round.outcome : 'waiting';
+  const fresh = revealSeen !== null && revealSeen !== round?.round_no;
+  setRoute(route, !fresh);
+  if (round) revealSeen = round.round_no;
+  $('caseLabel').textContent = round ? `02 / ROUND ${n}RESULT · ${lift + pole} VOTES` : '02 / DELIVERY STATUS';
   $('verdict').textContent = ENDINGS[route][0];
   $('punchline').textContent = ENDINGS[route][1];
 }
+
+let lastTotal = 0;
+function tickClock() {
+  const phase = roundPhase(round, Date.now());
+  const clock = $('roundClock');
+  if (phase === 'open') {
+    const left = Math.ceil((new Date(round.ends_at).getTime() - Date.now()) / 1000);
+    clock.hidden = false;
+    clock.textContent = Math.min(left, ROUND_SECONDS);
+    clock.classList.toggle('hurry', left <= 3);
+    $('hint').textContent = voted ? 'Vote locked. Watch the windows light up.' : 'Vote now. One vote per browser per round.';
+  } else if (phase === 'closing') {
+    clock.hidden = false;
+    clock.textContent = '0';
+    closeRound();
+  } else clock.hidden = true;
+  controls();
+}
+
+let closing = 0;
+async function closeRound() {
+  if (!db || !round || Date.now() - closing < 1000) return;
+  closing = Date.now();
+  const { data, error } = await db.rpc('close_round', { p_room: room, p_round: round.round_no });
+  if (!error && data?.outcome) refresh();
+}
+
 function connect() {
   if (!url || !key) {
     $('connection').textContent = 'SETUP NEEDED';
     $('hint').textContent = 'Set your Supabase URL and publishable key to enable voting.';
     return;
   }
-  let db;
   try {
     db = createClient(url, key);
     voter = localStorage.getItem('santa-voter');
@@ -149,43 +209,74 @@ function connect() {
     return;
   }
 
-  const query = () => db.from('delivery_votes').select('choice', { count: 'exact', head: true }).eq('room', room);
-  async function refresh() {
+  const count = (r, choice) => db.from('delivery_votes').select('choice', { count: 'exact', head: true }).eq('room', room).eq('round_no', r).eq('choice', choice);
+  refresh = async function () {
     const version = ++refreshVersion;
     try {
-      const [lift, pole, mine] = await Promise.all([
-        query().eq('choice', 'lift'), query().eq('choice', 'pole'),
-        db.from('delivery_votes').select('choice').eq('room', room).eq('voter', voter).maybeSingle()
-      ]);
+      const latest = await db.from('delivery_rounds').select('*').eq('room', room).order('round_no', { ascending: false }).limit(1).maybeSingle();
+      if (latest.error) throw latest.error;
+      const r = latest.data;
+      let lift = r?.lift_votes ?? 0, pole = r?.pole_votes ?? 0, mine = null;
+      if (r) {
+        const q = [db.from('delivery_votes').select('choice').eq('room', room).eq('round_no', r.round_no).eq('voter', voter).maybeSingle()];
+        if (!r.outcome) q.push(count(r.round_no, 'lift'), count(r.round_no, 'pole'));
+        const [m, l, p] = await Promise.all(q);
+        for (const x of [m, l, p]) if (x?.error) throw x.error;
+        mine = m.data?.choice ?? null;
+        if (!r.outcome) { lift = l.count ?? 0; pole = p.count ?? 0; }
+      }
       if (version !== refreshVersion) return;
-      if (lift.error || pole.error || mine.error) throw lift.error || pole.error || mine.error;
-      voted = mine.data?.choice ?? null;
+      round = r;
+      voted = mine;
+      if (revealSeen === null) revealSeen = r?.outcome ? r.round_no : -1;
       ready = true;
       $('connection').textContent = live ? '● LIVE' : 'SYNCING';
-      $('hint').textContent = voted ? 'Vote locked. Share the link to bring in backup.' : 'One vote per browser. Watch the leading route change live.';
-      render(lift.count ?? 0, pole.count ?? 0);
-      controls();
+      const total = lift + pole;
+      if (round && !round.outcome && total > lastTotal && lastTotal >= 0) { sound.blip(); scene3d?.burst('any'); }
+      lastTotal = total;
+      if (roundPhase(round, Date.now()) !== 'open') $('hint').textContent = round ? 'Start the next round when the room is ready.' : 'Press start, then everyone has 12 seconds to vote.';
+      show(lift, pole, total);
+      tickClock();
     } catch (error) {
       if (version !== refreshVersion) return;
       $('connection').textContent = 'RECONNECTING';
-      $('hint').textContent = 'Could not fetch votes. Check your project setup and refresh.';
+      $('hint').textContent = 'Could not reach the game. Run setup.sql (or migrations/002_rounds.sql) and refresh.';
       ready = false;
       controls();
       console.error(error);
     }
   }
 
-  for (const b of buttons) b.addEventListener('click', async () => {
-    if (busy || voted || !ready) return;
+  $('startRound').addEventListener('click', async () => {
+    sound.click();
     busy = true;
+    controls();
+    try {
+      const { error } = await db.rpc('start_round', { p_room: room });
+      if (error) throw error;
+      lastTotal = 0;
+      await refresh();
+    } catch (error) {
+      $('hint').textContent = 'Couldn’t start a round. Try again.';
+      console.error(error);
+    } finally {
+      busy = false;
+      controls();
+    }
+  });
+
+  for (const b of buttons) b.addEventListener('click', async () => {
+    if (busy || voted || !ready || roundPhase(round, Date.now()) !== 'open') return;
+    busy = true;
+    pop(b.dataset.choice);
     controls();
     $('hint').textContent = 'Dispatching…';
     try {
-      const { error } = await db.from('delivery_votes').insert({ room, voter, choice: b.dataset.choice });
+      const { error } = await db.from('delivery_votes').insert({ room, voter, choice: b.dataset.choice, round_no: round.round_no });
       if (error && error.code !== '23505') throw error;
       await refresh();
     } catch (error) {
-      $('hint').textContent = 'Vote didn’t go through. Try again.';
+      $('hint').textContent = roundPhase(round, Date.now()) === 'open' ? 'Vote didn’t go through. Try again.' : 'Too late, that round just closed.';
       console.error(error);
     } finally {
       busy = false;
@@ -194,18 +285,18 @@ function connect() {
   });
 
   let pending;
-  db.channel('santa:' + room).on('postgres_changes', {
-    event: 'INSERT', schema: 'public', table: 'delivery_votes', filter: 'room=eq.' + room
-  }, () => {
-    clearTimeout(pending);
-    pending = setTimeout(refresh, 100);
-  }).subscribe((status) => {
-    live = status === 'SUBSCRIBED';
-    if (ready) $('connection').textContent = live ? '● LIVE' : 'SYNCING';
-    if (live) refresh();
-  });
-  // Recover missed events on reconnection; keep polling only if the socket is unavailable.
-  setInterval(() => { if (!live || !ready) refresh(); }, 5000);
+  const soon = () => { clearTimeout(pending); pending = setTimeout(refresh, 100); };
+  db.channel('santa:' + room)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'delivery_votes', filter: 'room=eq.' + room }, soon)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'delivery_rounds', filter: 'room=eq.' + room }, soon)
+    .subscribe((status) => {
+      live = status === 'SUBSCRIBED';
+      if (ready) $('connection').textContent = live ? '● LIVE' : 'SYNCING';
+      if (live) refresh();
+    });
+  // Polling backs up the socket; faster while a round is running so the reveal never lags.
+  setInterval(() => { const ph = roundPhase(round, Date.now()); if (!live || !ready || ph === 'open' || ph === 'closing') refresh(); }, 2500);
+  setInterval(tickClock, 250);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   refresh();
 }
