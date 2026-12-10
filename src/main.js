@@ -22,24 +22,31 @@ $('share').addEventListener('click', async () => {
   }
 });
 
+// Badge colour follows connection health so a stale screen is obvious at a glance.
+function status(text, state) {
+  $('connection').textContent = text;
+  $('connection').dataset.state = state;
+}
 function controls() {
   for (const b of buttons) {
     b.disabled = busy || !ready || !!voted;
     b.setAttribute('aria-pressed', String(voted === b.dataset.choice));
   }
 }
+// Compact big tallies (128K) so a busy room never breaks the button layout.
+const fmt = (n) => n >= 10000 ? new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n) : String(n);
 function render(lift, pole) {
-  $('liftCount').textContent = lift;
-  $('poleCount').textContent = pole;
+  $('liftCount').textContent = fmt(lift);
+  $('poleCount').textContent = fmt(pole);
   const route = leadingRoute(lift, pole);
   if ($('stage').dataset.route !== route) $('stage').dataset.route = route;
-  $('caseLabel').textContent = '02 / DELIVERY STATUS · ' + (lift + pole) + ' VOTES';
+  $('caseLabel').textContent = '02 / DELIVERY STATUS · ' + (lift + pole).toLocaleString('en') + ' VOTES';
   $('verdict').textContent = ENDINGS[route][0];
   $('punchline').textContent = ENDINGS[route][1];
 }
 function connect() {
   if (!url || !key) {
-    $('connection').textContent = 'SETUP NEEDED';
+    status('SETUP NEEDED', 'down');
     $('hint').textContent = 'Set your Supabase URL and publishable key to enable voting.';
     return;
   }
@@ -52,7 +59,7 @@ function connect() {
       localStorage.setItem('santa-voter', voter);
     }
   } catch (error) {
-    $('connection').textContent = 'SETUP NEEDED';
+    status('SETUP NEEDED', 'down');
     $('hint').textContent = 'Open on HTTPS or localhost with browser storage enabled.';
     console.error(error);
     return;
@@ -70,14 +77,14 @@ function connect() {
       if (lift.error || pole.error || mine.error) throw lift.error || pole.error || mine.error;
       voted = mine.data?.choice ?? null;
       ready = true;
-      $('connection').textContent = live ? '● LIVE' : 'SYNCING';
+      status(live ? '● LIVE' : 'SYNCING', live ? 'live' : 'sync');
       $('hint').textContent = voted ? 'Vote locked. Share the link to bring in backup.' : 'One vote per browser. Watch the leading route change live.';
       render(lift.count ?? 0, pole.count ?? 0);
       controls();
     } catch (error) {
       if (version !== refreshVersion) return;
-      $('connection').textContent = 'RECONNECTING';
-      $('hint').textContent = 'Could not fetch votes. Check your project setup and refresh.';
+      status('RECONNECTING', 'down');
+      $('hint').textContent = 'Can’t reach the vote box. Retrying every few seconds…';
       ready = false;
       controls();
       console.error(error);
@@ -110,7 +117,7 @@ function connect() {
     pending = setTimeout(refresh, 100);
   }).subscribe((status) => {
     live = status === 'SUBSCRIBED';
-    if (ready) $('connection').textContent = live ? '● LIVE' : 'SYNCING';
+    if (ready) status(live ? '● LIVE' : 'SYNCING', live ? 'live' : 'sync');
     if (live) refresh();
   });
   // Recover missed events on reconnection; keep polling only if the socket is unavailable.
