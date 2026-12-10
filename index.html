@@ -3,10 +3,12 @@
 <body><div class="snow" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><main class="layout">
   <header class="mast"><span>🎄 NORTH POLE LOGISTICS</span><span class="badge" id="connection">CONNECTING…</span></header>
   <section class="hero"><p class="kicker">INCIDENT REPORT / BLOCK 1225</p><h1>Santa vs.<br>the <em>HDB</em></h1><p>No chimney. One parcel. Two terrible ideas.</p></section>
-  <section class="stage" id="stage" data-route="waiting" aria-label="Illustrated HDB block and Santa's parcel">
-    <div class="moon"></div><div class="cloud c1" aria-hidden="true"></div><div class="cloud c2" aria-hidden="true"></div><div class="sleigh" aria-hidden="true">🛷🦌</div><div class="ground" aria-hidden="true"></div>
-    <div class="block" aria-hidden="true"><div class="roof">BLK <strong>1225</strong></div><div class="facade"><div class="windows" id="windows"></div><div class="shaft"><small>LIFT A</small><div class="doors"></div></div></div><div class="deck">VOID DECK &nbsp; ● &nbsp; NO SLEIGH PARKING</div></div>
-    <div class="pole" aria-hidden="true"><span>👕</span><span>🩳</span></div><div class="gift" aria-hidden="true">🎁</div><span class="stageLabel">NORTH POLE CCTV <b>●</b></span>
+  <section class="stage" id="stage" data-route="waiting" data-view="flat" aria-label="HDB Block 1225 and Santa's parcel, shown as a 3D model you can drag to look around">
+    <div class="flat" aria-hidden="true"><div class="moon"></div><div class="cloud c1"></div><div class="cloud c2"></div><div class="sleigh">🛷🦌</div><div class="ground"></div>
+    <div class="block"><div class="roof">BLK <strong>1225</strong></div><div class="facade"><div class="windows" id="windows"></div><div class="shaft"><small>LIFT A</small><div class="doors"></div></div></div><div class="deck">VOID DECK &nbsp; ● &nbsp; NO SLEIGH PARKING</div></div>
+    <div class="pole"><span>👕</span><span>🩳</span></div><div class="gift">🎁</div></div>
+    <span class="stageLabel">NORTH POLE CCTV <b>●</b></span><span class="liftChip" hidden aria-hidden="true"></span><span class="dragHint" aria-hidden="true">Drag to look around · tap the parcel</span>
+    <div class="viewToggle" role="group" aria-label="Scene view" hidden><button type="button" data-view="3d" aria-pressed="true">3D</button><button type="button" data-view="flat" aria-pressed="false">Flat</button></div>
   </section>
   <section class="ballot" aria-label="Vote on a delivery route">
     <p class="kicker">01 / PICK THE DELIVERY ROUTE</p>

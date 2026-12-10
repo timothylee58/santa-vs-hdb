@@ -10,6 +10,28 @@ const buttons = [...document.querySelectorAll('[data-choice]')];
 let voter, voted = null, busy = false, ready = false, refreshVersion = 0, live = false;
 $('roomName').textContent = 'ROOM: ' + room;
 for (let i = 0; i < 24; i++) $('windows').append(document.createElement('span'));
+
+// 3D is the default view; the flat illustration holds the layout while Three.js loads and stays as the fallback.
+let scene3d = null;
+const stage = $('stage');
+const toggle = stage.querySelector('.viewToggle');
+function setView(view) {
+  stage.dataset.view = view;
+  for (const b of toggle.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.view === view));
+  scene3d?.setPaused(view !== '3d');
+  try { localStorage.setItem('santa-view', view); } catch {}
+}
+toggle.addEventListener('click', (e) => { const v = e.target.closest('button')?.dataset.view; if (v) setView(v); });
+import('./scene3d.js').then(({ mountScene }) => {
+  scene3d = mountScene(stage, { reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches });
+  scene3d.setRoute(stage.dataset.route);
+  toggle.hidden = false;
+  let saved = null;
+  try { saved = localStorage.getItem('santa-view'); } catch {}
+  setView(saved === 'flat' ? 'flat' : '3d');
+}).catch((error) => {
+  console.warn('3D view unavailable, showing the flat illustration.', error);
+});
 $('share').addEventListener('click', async () => {
   const link = new URL(location.pathname, location.origin);
   link.searchParams.set('room', room);
@@ -32,7 +54,10 @@ function render(lift, pole) {
   $('liftCount').textContent = lift;
   $('poleCount').textContent = pole;
   const route = leadingRoute(lift, pole);
-  if ($('stage').dataset.route !== route) $('stage').dataset.route = route;
+  if (stage.dataset.route !== route) {
+    stage.dataset.route = route;
+    scene3d?.setRoute(route);
+  }
   $('caseLabel').textContent = '02 / DELIVERY STATUS · ' + (lift + pole) + ' VOTES';
   $('verdict').textContent = ENDINGS[route][0];
   $('punchline').textContent = ENDINGS[route][1];

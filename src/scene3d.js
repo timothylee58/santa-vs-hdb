@@ -1,0 +1,431 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { VOID_DECK, FLOOR_H, FLOORS, LIFT_TARGET, POLE_FLOOR, ease, floorY, liftFloorAt, liftClimbDuration } from './routes.js';
+
+const W = 12;
+const D = 4;
+const FRONT = D / 2;
+const H = VOID_DECK + FLOORS * FLOOR_H;
+const CORE_X = 7;
+const POLE_X = -2.8;
+const GIFT = 0.7;
+const START = new THREE.Vector3(3.2, GIFT / 2, 5.2);
+const COLORS = {
+  facade: 0xf6ead6, ledge: 0xffffff, stripe: 0x3cc0ad, roof: 0xd63a31, core: 0xff9f80, coreLit: 0xffc83d,
+  deck: 0x4b5a7a, pillar: 0xe9dcc4, glassDark: 0x5b6b9a, lit: 0xffc83d, curtain: 0x1f8a4c, pole: 0xc98a4b,
+  snow: 0xffffff, tree: 0x1f8a4c, gift: 0xd63a31, ribbon: 0xffc83d
+};
+
+function toonRamp() {
+  const data = new Uint8Array([90, 170, 255]);
+  const tex = new THREE.DataTexture(data, 3, 1, THREE.RedFormat);
+  tex.minFilter = tex.magFilter = THREE.NearestFilter;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function labelTexture(lines, { w = 512, h = 256, bg = null, fg = '#fff', font = 'Fredoka' } = {}) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const g = c.getContext('2d');
+  if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); }
+  g.fillStyle = fg;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  lines.forEach(([text, size, y]) => { g.font = `700 ${size}px ${font}, Nunito, system-ui, sans-serif`; g.fillText(text, w / 2, y); });
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+export function mountScene(stage, { reducedMotion = false } = {}) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  const canvas = renderer.domElement;
+  canvas.className = 'scene3d';
+  canvas.setAttribute('aria-hidden', 'true');
+  stage.prepend(canvas);
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0xb98bc9, 38, 80);
+  const camera = new THREE.PerspectiveCamera(35, 2, 0.1, 200);
+  const ramp = toonRamp();
+  const mats = new Map();
+  const toon = (color) => {
+    if (!mats.has(color)) mats.set(color, new THREE.MeshToonMaterial({ color, gradientMap: ramp }));
+    return mats.get(color);
+  };
+  const box = (w, h, d, color, x, y, z, parent = scene) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), toon(color));
+    m.position.set(x, y, z);
+    m.castShadow = m.receiveShadow = true;
+    parent.add(m);
+    return m;
+  };
+
+  scene.add(new THREE.HemisphereLight(0xffe2c6, 0x7c6fd6, 1.6));
+  const sun = new THREE.DirectionalLight(0xfff1d6, 2.4);
+  sun.position.set(-14, 22, 16);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 18, bottom: -6, near: 1, far: 70 });
+  sun.shadow.bias = -0.0008;
+  scene.add(sun);
+
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(34, 48), toon(COLORS.snow));
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+  for (const [x, z, s] of [[-9, 6, 2.2], [10.5, 5, 1.6], [-12, -3, 3], [13, -4, 2.6], [0, 9, 1.4]]) {
+    const mound = new THREE.Mesh(new THREE.SphereGeometry(s, 16, 10), toon(COLORS.snow));
+    mound.scale.y = 0.35;
+    mound.position.set(x, 0, z);
+    mound.receiveShadow = true;
+    scene.add(mound);
+  }
+
+  // Void deck: open ground floor with pillars around a darker recess.
+  box(W - 0.8, VOID_DECK, D - 0.9, COLORS.deck, 0, VOID_DECK / 2, -0.2);
+  for (let x = -5.6; x <= 5.7; x += 2.8) box(0.45, VOID_DECK, 0.45, COLORS.pillar, x, VOID_DECK / 2, FRONT - 0.3);
+
+  const slab = box(W, FLOORS * FLOOR_H, D, COLORS.facade, 0, VOID_DECK + (FLOORS * FLOOR_H) / 2, 0);
+  slab.castShadow = true;
+  for (let f = 1; f <= FLOORS + 1; f++) box(W + 0.3, 0.12, 0.5, COLORS.ledge, 0, floorY(f), FRONT + 0.1);
+  box(0.32, FLOORS * FLOOR_H, 0.12, COLORS.stripe, 0, VOID_DECK + (FLOORS * FLOOR_H) / 2, FRONT + 0.06);
+  box(0.32, FLOORS * FLOOR_H, 0.12, COLORS.stripe, -W / 2 + 0.16, VOID_DECK + (FLOORS * FLOOR_H) / 2, FRONT + 0.06);
+  box(W + 0.4, 0.5, D + 0.4, COLORS.roof, 0, H + 0.25, 0);
+  box(2.4, 1.3, 1.6, 0xb9c6dd, -3.5, H + 1.1, -0.4);
+
+  const roofSign = new THREE.Mesh(new THREE.PlaneGeometry(4, 1), new THREE.MeshBasicMaterial({ map: labelTexture([['BLK 1225', 150, 128]], { w: 1024, h: 256 }), transparent: true }));
+  roofSign.position.set(2.5, H + 1.15, FRONT - 0.2);
+  scene.add(roofSign);
+  box(4.2, 1.15, 0.12, COLORS.roof, 2.5, H + 1.1, FRONT - 0.3);
+
+  const gable = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2), new THREE.MeshBasicMaterial({ map: labelTexture([['1225', 230, 140]], { w: 512, h: 300, fg: '#d63a31' }), transparent: true }));
+  gable.position.set(-W / 2 - 0.01, H - 1.6, 0);
+  gable.rotation.y = -Math.PI / 2;
+  scene.add(gable);
+
+  // Windows are one instanced mesh so lights can flick on and off cheaply.
+  const cols = 8;
+  const winGeo = new THREE.BoxGeometry(0.72, 0.5, 0.06);
+  const windows = new THREE.InstancedMesh(winGeo, new THREE.MeshBasicMaterial(), cols * FLOORS);
+  const tmp = new THREE.Object3D();
+  const winColors = [new THREE.Color(COLORS.glassDark), new THREE.Color(COLORS.lit), new THREE.Color(COLORS.curtain)];
+  let wi = 0;
+  for (let f = 1; f <= FLOORS; f++) {
+    for (let c = 0; c < cols; c++) {
+      const x = -4.9 + c * 1.4;
+      tmp.position.set(x, floorY(f) + 0.52, FRONT + 0.02);
+      tmp.updateMatrix();
+      windows.setMatrixAt(wi, tmp.matrix);
+      windows.setColorAt(wi, winColors[(f * 7 + c * 3) % 5 === 0 ? 2 : (f + c) % 3 === 0 ? 1 : 0]);
+      wi++;
+    }
+  }
+  scene.add(windows);
+
+  // Lift core with a glass slot so the car is visible climbing.
+  const core = box(2, H + 1.2, 2.6, COLORS.core, CORE_X, (H + 1.2) / 2, 0);
+  box(1.1, H - 0.2, 0.05, 0x2b3552, CORE_X, (H - 0.2) / 2 + 0.1, 1.31);
+  const liftCar = box(0.9, 0.82, 0.22, 0xb9c6dd, CORE_X, 0.45, 1.45);
+  const liftSign = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.5), new THREE.MeshBasicMaterial({ map: labelTexture([['LIFT A', 140, 128]], { w: 512, h: 256, fg: '#1d2a44' }), transparent: true }));
+  liftSign.position.set(CORE_X, H + 0.7, 1.32);
+  scene.add(liftSign);
+
+  // Laundry poles sticking out of flats, with clothes that sway.
+  const clothes = [];
+  const clothColors = [0xffffff, 0x3fa9f5, 0xff8fa3, 0xffc83d, 0x1f8a4c, 0xd63a31];
+  const poleGeo = new THREE.CylinderGeometry(0.05, 0.05, 2.2, 6);
+  poleGeo.rotateX(Math.PI / 2);
+  const poleSpots = [[POLE_X, POLE_FLOOR], [-4.9, 3], [1.4, 5], [4.2, 2], [-0.7, 9], [3.5, 8], [-4.2, 6]];
+  poleSpots.forEach(([x, f], i) => {
+    const y = floorY(f) + 0.85;
+    const p = new THREE.Mesh(poleGeo, toon(COLORS.pole));
+    p.position.set(x, y, FRONT + 1.15);
+    p.castShadow = true;
+    scene.add(p);
+    for (let k = 0; k < 2; k++) {
+      const shirt = k === 0;
+      const g = new THREE.BoxGeometry(shirt ? 0.55 : 0.45, shirt ? 0.6 : 0.42, 0.04);
+      g.translate(0, -(shirt ? 0.3 : 0.21), 0);
+      const cloth = new THREE.Mesh(g, toon(clothColors[(i * 2 + k) % clothColors.length]));
+      cloth.position.set(x, y - 0.02, FRONT + 0.7 + k * 0.85);
+      cloth.rotation.y = Math.PI / 2;
+      cloth.castShadow = true;
+      cloth.userData.phase = i * 1.3 + k;
+      scene.add(cloth);
+      clothes.push(cloth);
+    }
+  });
+
+  // Fairy lights along the roof edge.
+  const bulbs = [];
+  const bulbGeo = new THREE.SphereGeometry(0.09, 8, 6);
+  const bulbColors = [0xffc83d, 0xd63a31, 0x3cc0ad, 0xffffff];
+  for (let i = 0; i < 26; i++) {
+    const b = new THREE.Mesh(bulbGeo, new THREE.MeshBasicMaterial({ color: bulbColors[i % 4] }));
+    b.position.set(-W / 2 + 0.2 + i * ((W - 0.4) / 25), H + 0.02 - Math.sin((i % 5) / 4 * Math.PI) * 0.12, FRONT + 0.22);
+    scene.add(b);
+    bulbs.push(b);
+  }
+
+  for (const [x, z, s] of [[-8.6, 3.2, 1.1], [10, 2.6, 0.9], [-9.8, -1.5, 0.8], [9.4, -2.2, 1.2]]) {
+    const tree = new THREE.Group();
+    for (let k = 0; k < 3; k++) {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(1.2 - k * 0.3, 1.3, 8), toon(COLORS.tree));
+      cone.position.y = 0.9 + k * 0.75;
+      cone.castShadow = true;
+      tree.add(cone);
+    }
+    const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.22), new THREE.MeshBasicMaterial({ color: COLORS.ribbon }));
+    star.position.y = 3.05;
+    tree.add(star);
+    tree.position.set(x, 0, z);
+    tree.scale.setScalar(s);
+    scene.add(tree);
+  }
+
+  const gift = new THREE.Group();
+  box(GIFT, GIFT, GIFT, COLORS.gift, 0, 0, 0, gift);
+  box(GIFT + 0.02, GIFT + 0.02, 0.1, COLORS.ribbon, 0, 0, 0, gift);
+  box(0.1, GIFT + 0.02, GIFT + 0.02, COLORS.ribbon, 0, 0, 0, gift);
+  const bow = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.045, 6, 12), toon(COLORS.ribbon));
+  bow.position.y = GIFT / 2 + 0.08;
+  gift.add(bow);
+  const hook = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.45, 4), toon(0x1d2a44));
+  hook.position.y = GIFT / 2 + 0.22;
+  hook.visible = false;
+  gift.add(hook);
+  gift.position.copy(START);
+  scene.add(gift);
+
+  const sleigh = new THREE.Group();
+  box(1.3, 0.45, 0.7, COLORS.roof, 0, 0, 0, sleigh);
+  box(1.6, 0.06, 0.08, COLORS.ribbon, 0.1, -0.3, 0.28, sleigh);
+  box(1.6, 0.06, 0.08, COLORS.ribbon, 0.1, -0.3, -0.28, sleigh);
+  box(0.42, 0.5, 0.42, COLORS.roof, -0.2, 0.45, 0, sleigh);
+  const face = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), toon(0xffd7b5));
+  face.position.set(-0.2, 0.86, 0);
+  sleigh.add(face);
+  const beard = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), toon(0xffffff));
+  beard.position.set(-0.05, 0.76, 0);
+  sleigh.add(beard);
+  const hat = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.42, 10), toon(COLORS.roof));
+  hat.position.set(-0.2, 1.17, 0);
+  hat.rotation.z = 0.35;
+  sleigh.add(hat);
+  for (const dx of [1.5, 2.6]) {
+    box(0.75, 0.32, 0.28, 0x8a5a3c, dx, 0.25, 0, sleigh);
+    box(0.26, 0.3, 0.22, 0x8a5a3c, dx + 0.42, 0.52, 0, sleigh);
+    box(0.04, 0.3, 0.25, 0x5b3a26, dx + 0.36, 0.78, 0, sleigh);
+  }
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2b2b }));
+  nose.position.set(3.17, 0.55, 0);
+  sleigh.add(nose);
+  sleigh.scale.setScalar(0.9);
+  scene.add(sleigh);
+
+  const flakes = 380;
+  const snowGeo = new THREE.BufferGeometry();
+  const snowPos = new Float32Array(flakes * 3);
+  for (let i = 0; i < flakes; i++) {
+    snowPos[i * 3] = (Math.random() - 0.5) * 44;
+    snowPos[i * 3 + 1] = Math.random() * 22;
+    snowPos[i * 3 + 2] = (Math.random() - 0.5) * 30;
+  }
+  snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+  const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.16, transparent: true, opacity: 0.85, depthWrite: false }));
+  snow.visible = !reducedMotion;
+  scene.add(snow);
+
+  const controls = new OrbitControls(camera, canvas);
+  Object.assign(controls, {
+    enableDamping: true, dampingFactor: 0.08, enablePan: false, enableZoom: false, rotateSpeed: 0.6,
+    minPolarAngle: 0.95, maxPolarAngle: 1.5, minAzimuthAngle: -1.15, maxAzimuthAngle: 1.15
+  });
+  // OrbitControls claims every touch; pan-y hands vertical swipes back to the page so the stage never traps scrolling.
+  canvas.style.touchAction = 'pan-y';
+  const baseTarget = new THREE.Vector3(1.2, 6.6, 0);
+  const focus = { waiting: baseTarget, tie: new THREE.Vector3(1.8, 6.4, 1), lift: new THREE.Vector3(3.6, 6.2, 0.5), pole: new THREE.Vector3(-0.6, 6.4, 1) };
+  controls.target.copy(baseTarget);
+  let idleSince = 0;
+  let touched = false;
+  controls.addEventListener('start', () => { idleSince = Infinity; touched = true; stage.classList.add('touched'); });
+  controls.addEventListener('end', () => { idleSince = timer.getElapsed(); });
+
+  const chip = stage.querySelector('.liftChip');
+  let route = 'waiting';
+  let routeStart = 0;
+  let from = START.clone();
+  let hopStart = -10;
+
+  function fit() {
+    const w = stage.clientWidth;
+    const h = stage.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const dist = Math.max(9 / half, (camera.aspect < 1.4 ? 9.5 : 12) / (half * camera.aspect));
+    const dir = camera.position.clone().sub(controls.target);
+    if (dir.lengthSq() < 0.01) dir.set(0.42, 0.2, 1);
+    camera.position.copy(controls.target).add(dir.setLength(dist));
+    controls.minDistance = controls.maxDistance = dist;
+    camera.updateProjectionMatrix();
+  }
+
+  const ray = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  let down = null;
+  canvas.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
+  canvas.addEventListener('pointerup', (e) => {
+    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    if (ray.intersectObject(gift, true).length) hopStart = timer.getElapsed();
+  });
+
+  const timer = new THREE.Timer();
+  const v = new THREE.Vector3();
+  const liftEnd = 1 + liftClimbDuration();
+  const doorPos = new THREE.Vector3(CORE_X, GIFT / 2, 1.85);
+  const corridor = new THREE.Vector3(CORE_X - 1.6, floorY(LIFT_TARGET) + 0.06 + GIFT / 2, FRONT + 0.2);
+  const polePos = new THREE.Vector3(POLE_X, floorY(POLE_FLOOR) + 0.85 - 0.62, FRONT + 2.1);
+  const tiePos = new THREE.Vector3(2.4, 6.6, 4.2);
+
+  function arc(a, b, k, lift) {
+    v.lerpVectors(a, b, ease(k));
+    v.y += Math.sin(Math.min(k, 1) * Math.PI) * lift;
+    return v;
+  }
+
+  function poseGift(t, now) {
+    let carFloor = null;
+    let swing = 0;
+    let spin = 0;
+    hook.visible = false;
+    if (route === 'waiting') {
+      v.lerpVectors(from, START, ease(t / 0.8));
+      v.y += Math.abs(Math.sin(now * 3)) * 0.3;
+    } else if (route === 'lift') {
+      if (t < 1) arc(from, doorPos, t, 0.6);
+      else if (t < liftEnd) {
+        carFloor = liftFloorAt(t - 1);
+        v.set(CORE_X, floorY(carFloor) + GIFT / 2 + 0.05, 1.85);
+      } else {
+        carFloor = LIFT_TARGET;
+        const k = Math.min((t - liftEnd) / 0.7, 1);
+        v.set(CORE_X, floorY(LIFT_TARGET) + GIFT / 2 + 0.05, 1.85);
+        arc(v.clone(), corridor, k, 0.8);
+        if (k >= 1) v.y += Math.abs(Math.sin(now * 2.2)) * 0.12;
+        spin = k * Math.PI * 2;
+      }
+    } else if (route === 'pole') {
+      const k = t / 1.4;
+      arc(from, polePos, k, 4.5);
+      spin = Math.min(k, 1) * Math.PI * 3;
+      if (k >= 1) {
+        hook.visible = true;
+        swing = Math.sin(now * 2.1) * 0.28;
+        v.z += Math.sin(swing) * 0.2;
+      }
+    } else {
+      const k = t / 1.2;
+      arc(from, tiePos, k, 1.5);
+      if (k >= 1) {
+        v.x += Math.sin(now * 2.6) * 1.1;
+        v.y += Math.sin(now * 5.2) * 0.15;
+        swing = Math.cos(now * 2.6) * 0.35;
+      }
+    }
+    const hop = now - hopStart;
+    if (hop < 0.6) { v.y += Math.sin((hop / 0.6) * Math.PI) * 1.1; spin += (hop / 0.6) * Math.PI * 2; }
+    gift.position.copy(v);
+    gift.rotation.set(swing, spin, route === 'tie' ? swing : 0);
+    return carFloor;
+  }
+
+  let visible = true;
+  let paused = false;
+  let raf = 0;
+  function frame() {
+    raf = 0;
+    timer.update();
+    const dt = Math.min(timer.getDelta(), 0.05);
+    const now = timer.getElapsed();
+    const t = reducedMotion ? 99 : now - routeStart;
+
+    const carFloor = poseGift(t, reducedMotion ? 0 : now);
+    const carTarget = carFloor ?? 0;
+    liftCar.position.y = carFloor !== null ? floorY(carFloor) + 0.45 : THREE.MathUtils.lerp(liftCar.position.y, floorY(carTarget) + 0.45, 0.05);
+    if (chip) {
+      const show = route === 'lift' && carFloor !== null;
+      chip.hidden = !show;
+      if (show) chip.textContent = `LIFT A ${carFloor < LIFT_TARGET ? '▲' : '●'} ${Math.max(1, Math.round(carFloor))}`;
+    }
+
+    if (!reducedMotion) {
+      for (const c of clothes) c.rotation.z = Math.sin(now * 2.4 + c.userData.phase) * 0.22;
+      bulbs.forEach((b, i) => b.scale.setScalar(0.8 + 0.4 * (0.5 + 0.5 * Math.sin(now * 4 + i * 1.7))));
+      const a = now * 0.25;
+      sleigh.position.set(Math.cos(a) * 11 + 1, 13.2 + Math.sin(now * 1.3) * 0.6, Math.sin(a) * 9 - 1);
+      sleigh.rotation.set(0, -a - Math.PI / 2, Math.sin(now * 1.3) * 0.08);
+      for (let i = 0; i < flakes; i++) {
+        let y = snowPos[i * 3 + 1] - dt * (0.9 + (i % 5) * 0.18);
+        if (y < 0) y += 22;
+        snowPos[i * 3 + 1] = y;
+        snowPos[i * 3] += Math.sin(now + i) * dt * 0.15;
+      }
+      snowGeo.attributes.position.needsUpdate = true;
+      if (Math.random() < dt * 1.5) {
+        const i = Math.floor(Math.random() * windows.count);
+        windows.setColorAt(i, winColors[Math.random() < 0.5 ? 1 : 0]);
+        windows.instanceColor.needsUpdate = true;
+      }
+      if (now - idleSince > 2.5) {
+        const off = camera.position.clone().sub(controls.target);
+        const sph = new THREE.Spherical().setFromVector3(off);
+        sph.theta += (Math.sin(now * 0.18) * 0.55 - sph.theta) * 0.01;
+        camera.position.copy(controls.target).add(v.setFromSpherical(sph));
+      }
+    } else {
+      sleigh.position.set(-6, 14.5, 4);
+      sleigh.rotation.set(0, Math.PI, 0);
+    }
+
+    core.material = toon(route === 'lift' ? COLORS.coreLit : COLORS.core);
+    const goal = focus[route] ?? baseTarget;
+    const delta = goal.clone().sub(controls.target).multiplyScalar(reducedMotion ? 1 : 0.04);
+    controls.target.add(delta);
+    camera.position.add(delta);
+    controls.update();
+    renderer.render(scene, camera);
+    if (visible && !paused && !document.hidden) raf = requestAnimationFrame(frame);
+  }
+  const kick = () => { if (!raf && visible && !paused && !document.hidden) { raf = requestAnimationFrame(frame); } };
+
+  new ResizeObserver(() => { fit(); kick(); }).observe(stage);
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; kick(); }).observe(stage);
+  document.addEventListener('visibilitychange', kick);
+  camera.position.set(9, 9, 24);
+  fit();
+  kick();
+
+  return {
+    setRoute(next) {
+      if (next === route) return;
+      from = gift.position.clone();
+      route = next;
+      routeStart = timer.getElapsed();
+      if (!touched) idleSince = timer.getElapsed();
+      kick();
+    },
+    setPaused(p) { paused = p; kick(); }
+  };
+}

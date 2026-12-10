@@ -11,3 +11,12 @@ test('outcomes are determined by persisted totals', () => {
   assert.equal(leadingRoute(3,1), 'lift');
   assert.equal(leadingRoute(1,3), 'pole');
 });
+import { liftFloorAt, liftClimbDuration, floorY, LIFT_TARGET, VOID_DECK } from './routes.js';
+test('the lift stops at every floor before reaching the wrong one', () => {
+  assert.equal(liftFloorAt(0), 0);
+  assert.equal(liftFloorAt(0.5), 1);
+  assert.equal(liftFloorAt(1.1), 2);
+  assert.equal(liftFloorAt(liftClimbDuration() + 5), LIFT_TARGET);
+  assert.equal(floorY(1), VOID_DECK);
+  assert.ok(floorY(0.5) > 0 && floorY(0.5) < VOID_DECK);
+});

@@ -25,7 +25,7 @@ h1,h2,.kicker,.mast,.badge,.choices b,footer button{font-family:Fredoka,Nunito,s
 .kicker{display:inline-block;font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin:0 0 .6rem;padding:.3rem .7rem;border-radius:999px;background:var(--red);color:#fff}
 .hero .kicker{background:#ffffff33}
 
-.stage{height:clamp(200px,50vw,330px);overflow:hidden;position:relative;border-radius:28px;background:linear-gradient(180deg,#ffb36b 0%,#ff8fa3 45%,#7c6fd6 100%);box-shadow:0 10px 0 #1d6fb055;isolation:isolate;border:5px solid #fff}
+.stage{height:clamp(300px,62vw,440px);overflow:hidden;position:relative;border-radius:28px;background:linear-gradient(180deg,#ffb36b 0%,#ff8fa3 45%,#7c6fd6 100%);box-shadow:0 10px 0 #1d6fb055;isolation:isolate;border:5px solid #fff}
 .moon{position:absolute;width:12%;aspect-ratio:1;right:9%;top:10%;border-radius:50%;background:#fff4c7;box-shadow:0 0 0 10px #fff4c733,0 0 0 22px #fff4c71a}
 .cloud{position:absolute;height:14%;background:#fff;border-radius:999px;opacity:.9;animation:drift 22s linear infinite}
 .cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
@@ -88,6 +88,23 @@ footer{margin-top:1.3rem;color:#1d4f80;font-weight:800;font-size:.85rem}
 footer a{color:#1d4f80}
 footer button{background:var(--gold);color:var(--ink);border:0;border-radius:999px;padding:.6rem 1.1rem;font-weight:600;cursor:pointer;box-shadow:0 4px 0 #c99a1f}
 footer button:active{transform:translateY(3px);box-shadow:0 1px 0 #c99a1f}
+
+/* 3D view: the canvas fades in over the flat illustration, which stays mounted as the loading placeholder and fallback. */
+.flat{position:absolute;inset:0;transition:opacity .5s}
+.scene3d{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .6s;cursor:grab}
+.scene3d:active{cursor:grabbing}
+.stage[data-view="3d"] .scene3d{opacity:1}
+.stage[data-view="3d"] .flat{opacity:0;visibility:hidden}
+.stage[data-view="flat"] .scene3d{visibility:hidden}
+.stage .block{bottom:10%;width:58%}
+.viewToggle{position:absolute;top:3%;left:3%;display:flex;background:#fff;border-radius:999px;padding:3px;box-shadow:0 3px 0 #0002;z-index:2}
+.viewToggle button{border:0;background:none;border-radius:999px;padding:.3rem .75rem;min-height:32px;font:700 .75rem Fredoka,sans-serif;color:var(--muted);cursor:pointer}
+.viewToggle button[aria-pressed=true]{background:var(--ink);color:#fff}
+.stageLabel,.liftChip,.dragHint{z-index:2;pointer-events:none}
+.liftChip{position:absolute;top:3%;right:3%;font:700 .8rem Fredoka,sans-serif;font-variant-numeric:tabular-nums;background:var(--ink);color:var(--gold);padding:.35rem .7rem;border-radius:10px;box-shadow:0 3px 0 #0003}
+.dragHint{position:absolute;bottom:3%;left:3%;font:700 .65rem Fredoka,sans-serif;color:#fff;background:#1d2a4499;padding:.2rem .55rem;border-radius:999px;transition:opacity .4s}
+.stage[data-view="flat"] .dragHint,.stage.touched .dragHint{opacity:0}
+.stage[data-view="flat"] .liftChip{display:none}
 
 @media(max-width:440px){.choices button{grid-template-columns:1fr auto;font-size:.85rem;gap:.3rem}.choices button .icon{grid-column:1/-1;justify-self:start}.choices strong{font-size:1.2rem}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.snow{display:none}[data-route=lift] .gift{left:65%;top:45%}[data-route=pole] .gift{left:85%;top:54%}.cloud,.sleigh{display:none}}
