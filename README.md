@@ -1,5 +1,7 @@
 # Santa vs. the HDB
 
+**▶ Play now: https://santa-vs-hdb.onrender.com** (open it on the projector, press *Show join QR*, and phones scan to join)
+
 > **Santa vs. the HDB** · Santa’s sleigh gets stuck outside a block with no chimney, so the audience votes to send the parcel by lift or laundry pole and watches the delivery go gloriously wrong. *Database + Realtime*
 
 No chimney. One parcel. Two terrible ideas. Vote live for the lift or the laundry pole and watch the leading route go wrong together.

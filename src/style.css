@@ -159,14 +159,31 @@ footer button{background:var(--gold);color:var(--ink);border:0;border-radius:999
 #qrClose{border:0;border-radius:999px;background:var(--ink);color:#fff;padding:.6rem 1.4rem;font:600 1rem Fredoka,sans-serif;cursor:pointer;min-height:44px}
 footer button:active{transform:translateY(3px);box-shadow:0 1px 0 #c99a1f}
 
+/* 3D view: the canvas fades in over the flat illustration, which stays mounted as the loading placeholder and fallback. */
+.flat{position:absolute;inset:0;transition:opacity .5s}
+.scene3d{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .6s;cursor:grab}
+.scene3d:active{cursor:grabbing}
+.stage[data-view="3d"] .scene3d{opacity:1}
+.stage[data-view="3d"] .flat{opacity:0;visibility:hidden}
+.stage[data-view="flat"] .scene3d{visibility:hidden}
+.stage .block{bottom:10%;width:58%}
+.viewToggle{position:absolute;top:3%;left:3%;display:flex;background:#fff;border-radius:999px;padding:3px;box-shadow:0 3px 0 #0002;z-index:2}
+.viewToggle button{border:0;background:none;border-radius:999px;padding:.3rem .75rem;min-height:32px;font:700 .75rem Fredoka,sans-serif;color:var(--muted);cursor:pointer}
+.viewToggle button[aria-pressed=true]{background:var(--ink);color:#fff}
+.stageLabel,.liftChip,.dragHint{z-index:2;pointer-events:none}
+.liftChip{position:absolute;top:3%;right:3%;font:700 .8rem Fredoka,sans-serif;font-variant-numeric:tabular-nums;background:var(--ink);color:var(--gold);padding:.35rem .7rem;border-radius:10px;box-shadow:0 3px 0 #0003}
+.dragHint{position:absolute;bottom:3%;left:3%;font:700 .65rem Fredoka,sans-serif;color:#fff;background:#1d2a4499;padding:.2rem .55rem;border-radius:999px;transition:opacity .4s}
+.stage[data-view="flat"] .dragHint,.stage.touched .dragHint{opacity:0}
+.stage[data-view="flat"] .liftChip{display:none}
+
 @media(max-width:440px){.choices button{grid-template-columns:auto 1fr;grid-template-areas:"icon count" "text text";align-items:start;font-size:.85rem;gap:.5rem}.choices button .icon{grid-area:icon}.choices button>span:nth-child(2){grid-area:text}.choices strong{grid-area:count;justify-self:end;font-size:1.2rem}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.snow{display:none}[data-route=lift] .gift{left:65%;top:45%}[data-route=pole] .gift{left:85%;top:54%}.cloud,.sleigh{display:none}}
 
-/* Badge reflects connection health; the leading route gets a tag so the tally reads without the stage. */
+/* Badge reflects connection health; the winning route gets a tag after the reveal so the tally reads without the stage. */
 .badge[data-state=sync]{color:#8a5a00;background:#fff3c4}
 .badge[data-state=down]{color:#fff;background:var(--red)}
 .choices button{position:relative}
-body:has(#stage[data-route=lift]) #lift::after,body:has(#stage[data-route=pole]) #pole::after{content:"Leading";position:absolute;top:-.6rem;right:.8rem;padding:.1rem .55rem;border-radius:999px;background:var(--gold);color:var(--ink);font:700 .7rem Fredoka,sans-serif;box-shadow:0 2px 0 #c99a1f}
-@media(max-width:440px){.hero{margin:1rem 0 .9rem}.hero h1{font-size:2.6rem}.hero>p:last-child{font-size:1rem}.layout{padding-top:.75rem}.stage{height:190px}.ballot,.ending{padding:1rem}}
-/* Voting is the job: keep the hero compact so the ballot sits above the fold on a laptop. */
-@media(min-width:441px){.hero{margin:1rem 0 1rem}.hero h1{font-size:clamp(3rem,7vw,4.3rem)}.stage{height:clamp(200px,40vw,280px)}}
+body:has(#stage[data-route=lift]) #lift::after,body:has(#stage[data-route=pole]) #pole::after{content:"Winner";position:absolute;top:-.6rem;right:.8rem;padding:.1rem .55rem;border-radius:999px;background:var(--gold);color:var(--ink);font:700 .7rem Fredoka,sans-serif;box-shadow:0 2px 0 #c99a1f}
+@media(max-width:440px){.hero{margin:1rem 0 .9rem}.hero h1{font-size:2.6rem}.hero>p:last-child{font-size:1rem}.layout{padding-top:.75rem}.ballot,.ending{padding:1rem}}
+/* Voting is the job: keep the hero compact so the ballot sits closer to the fold on a laptop. */
+@media(min-width:441px){.hero{margin:1rem 0 1rem}.hero h1{font-size:clamp(3rem,7vw,4.3rem)}}
