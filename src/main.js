@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { ENDINGS, readRoom, leadingRoute } from './story.js';
 import { mountTracker } from './trackerUI.js';
 import { mountFlyover } from './flyover.js';
+import { sound } from './audio.js';
 import './style.css';
 
 const $ = (id) => document.getElementById(id);
@@ -14,8 +15,27 @@ $('roomName').textContent = 'ROOM: ' + room;
 for (let i = 0; i < 24; i++) $('windows').append(document.createElement('span'));
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const flyover = mountFlyover({ reducedMotion });
-mountTracker({ onFlyover: flyover.fly });
+const flyover = mountFlyover({ reducedMotion, onFly: () => sound.bells() });
+mountTracker({ onFlyover: () => { sound.click(); flyover.fly(); } });
+
+// Sound stays off until asked for. A saved "on" waits for the first tap, since browsers block audio before a gesture.
+const soundBtn = $('soundToggle');
+function showSound(on) {
+  soundBtn.setAttribute('aria-pressed', String(on));
+  soundBtn.innerHTML = `<span aria-hidden="true">${on ? '🔔' : '🔇'}</span> Sound ${on ? 'on' : 'off'}`;
+}
+soundBtn.addEventListener('click', () => {
+  const on = sound.setEnabled(!sound.enabled);
+  showSound(on);
+  sound.click();
+  try { localStorage.setItem('santa-sound', on ? 'on' : 'off'); } catch {}
+});
+try {
+  if (localStorage.getItem('santa-sound') === 'on') {
+    showSound(true);
+    addEventListener('pointerdown', (e) => { if (e.target.closest('#soundToggle')) return; showSound(sound.setEnabled(true)); }, { once: true });
+  }
+} catch {}
 
 // 3D is the default view; the flat illustration holds the layout while Three.js loads and stays as the fallback.
 let scene3d = null;
@@ -27,9 +47,9 @@ function setView(view) {
   scene3d?.setPaused(view !== '3d');
   try { localStorage.setItem('santa-view', view); } catch {}
 }
-toggle.addEventListener('click', (e) => { const v = e.target.closest('button')?.dataset.view; if (v) setView(v); });
+toggle.addEventListener('click', (e) => { const v = e.target.closest('button')?.dataset.view; if (v) { sound.click(); setView(v); } });
 import('./scene3d.js').then(({ mountScene }) => {
-  scene3d = mountScene(stage, { reducedMotion });
+  scene3d = mountScene(stage, { reducedMotion, onLiftFloor: (f) => sound.ding(f) });
   scene3d.setRoute(stage.dataset.route);
   toggle.hidden = false;
   let saved = null;
@@ -77,6 +97,7 @@ function pop(choice) {
   b.classList.remove('pop');
   void b.offsetWidth;
   b.classList.add('pop');
+  sound.blip();
   scene3d?.burst(choice);
 }
 const LEAD_TEXT = { lift: 'The lift takes the lead!', pole: 'The laundry pole takes the lead!', tie: 'It’s a tie!' };
@@ -87,6 +108,7 @@ function leadMoment(route) {
   void stage.offsetWidth;
   stage.classList.add('lead');
   scene3d?.celebrate();
+  sound.sting();
 }
 function render(lift, pole) {
   if (last) {

@@ -17,6 +17,9 @@ h1,h2,.kicker,.mast,.badge,.choices b,footer button{font-family:Fredoka,Nunito,s
 .layout{position:relative;z-index:1;max-width:760px;margin:auto;padding:1rem clamp(1rem,5vw,2.5rem) 2.5rem}
 .mast,footer{display:flex;align-items:center;justify-content:space-between;gap:.65rem;flex-wrap:wrap}
 .mast{font-weight:700;color:#fff;font-size:.95rem;text-shadow:0 2px 0 #0b123066}
+.mastRight{display:flex;align-items:center;gap:.5rem}
+#soundToggle{background:#ffffff26;color:#fff;border:2px solid #ffffff55;border-radius:999px;padding:.3rem .75rem;min-height:36px;font:700 .78rem Fredoka,sans-serif;cursor:pointer}
+#soundToggle[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--ink)}
 .badge{background:var(--card);color:var(--green-d);padding:.4rem .85rem;border-radius:999px;font-size:.8rem;font-weight:700;box-shadow:0 4px 0 #1d6fb055}
 
 .hero{margin:1.6rem 0 1.2rem;text-align:center;color:#fff}

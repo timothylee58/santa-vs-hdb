@@ -55,7 +55,7 @@ function glowTexture() {
   return tex;
 }
 
-export function mountScene(stage, { reducedMotion = false } = {}) {
+export function mountScene(stage, { reducedMotion = false, onLiftFloor } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -306,6 +306,18 @@ export function mountScene(stage, { reducedMotion = false } = {}) {
     kick();
   }
   let shake = 0;
+  // Sparkle trail: a small pool of glow sprites dropped behind the parcel while it is moving fast.
+  const trail = Array.from({ length: 28 }, () => {
+    const sp = new THREE.Sprite(glowMat(COLORS.ribbon, 0.9));
+    sp.visible = false;
+    sp.userData.life = 0;
+    scene.add(sp);
+    return sp;
+  });
+  let trailSlot = 0;
+  const lastGift = new THREE.Vector3().copy(START);
+  let giftScale = 1;
+  let lastDing = 0;
   let shakeY = 0;
 
   const flakes = 380;
@@ -355,6 +367,9 @@ export function mountScene(stage, { reducedMotion = false } = {}) {
     camera.position.copy(controls.target).add(dir.setLength(dist));
     controls.minDistance = controls.maxDistance = dist;
     camera.updateProjectionMatrix();
+    // Phones see the block smaller, so the parcel (the thing to watch) grows to stay readable.
+    giftScale = camera.aspect < 1.4 ? 1.4 : 1;
+    gift.scale.setScalar(giftScale);
   }
 
   const ray = new THREE.Raycaster();
@@ -424,6 +439,7 @@ export function mountScene(stage, { reducedMotion = false } = {}) {
     }
     const hop = now - hopStart;
     if (hop < 0.6) { v.y += Math.sin((hop / 0.6) * Math.PI) * 1.1; spin += (hop / 0.6) * Math.PI * 2; }
+    v.y += (giftScale - 1) * GIFT / 2;
     gift.position.copy(v);
     gift.rotation.set(swing, spin, route === 'tie' ? swing : 0);
     return carFloor;
@@ -442,6 +458,27 @@ export function mountScene(stage, { reducedMotion = false } = {}) {
     const carFloor = poseGift(t, reducedMotion ? 0 : now);
     const carTarget = carFloor ?? 0;
     liftCar.position.y = carFloor !== null ? floorY(carFloor) + 0.45 : THREE.MathUtils.lerp(liftCar.position.y, floorY(carTarget) + 0.45, 0.05);
+    if (carFloor !== null && Number.isInteger(carFloor) && carFloor > 0 && carFloor !== lastDing) {
+      lastDing = carFloor;
+      onLiftFloor?.(carFloor);
+    }
+    if (!reducedMotion) {
+      const speed = gift.position.distanceTo(lastGift) / Math.max(dt, 1e-3);
+      if (speed > 2.5 && Math.random() < 0.7) {
+        const sp = trail[trailSlot];
+        trailSlot = (trailSlot + 1) % trail.length;
+        sp.position.copy(gift.position).add(v.set((Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.3, 0));
+        sp.userData.life = 1;
+        sp.visible = true;
+      }
+      for (const sp of trail) {
+        if (!sp.visible) continue;
+        sp.userData.life -= dt / 0.5;
+        if (sp.userData.life <= 0) sp.visible = false;
+        else sp.scale.setScalar(0.55 * sp.userData.life * giftScale);
+      }
+    }
+    lastGift.copy(gift.position);
     if (chip) {
       const show = route === 'lift' && carFloor !== null;
       chip.hidden = !show;
@@ -521,6 +558,7 @@ export function mountScene(stage, { reducedMotion = false } = {}) {
       if (next === route) return;
       from = gift.position.clone();
       route = next;
+      lastDing = 0;
       routeStart = timer.getElapsed();
       if (!touched) idleSince = timer.getElapsed();
       kick();
