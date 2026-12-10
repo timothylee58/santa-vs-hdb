@@ -87,6 +87,11 @@ $('share').addEventListener('click', async () => {
   }
 });
 
+// Badge colour follows connection health so a stale screen is obvious at a glance.
+function status(text, state) {
+  $('connection').textContent = text;
+  $('connection').dataset.state = state;
+}
 function controls() {
   const open = roundPhase(round, Date.now()) === 'open';
   for (const b of buttons) {
@@ -96,69 +101,14 @@ function controls() {
   const phase = roundPhase(round, Date.now());
   $('startRound').disabled = busy || !ready || phase === 'open' || phase === 'closing';
 }
-
-function pop(choice) {
-  const b = $(choice);
-  b.classList.remove('pop');
-  void b.offsetWidth;
-  b.classList.add('pop');
-}
-
-// The stamp lands when the scene finishes acting out the ending (or at once without 3D).
-function showStamp(route) {
-  if (!STAMPS[route] || stage.dataset.route !== route) return;
-  const el = $('stamp');
-  el.textContent = STAMPS[route];
-  el.hidden = false;
-  el.classList.remove('in');
-  void el.offsetWidth;
-  el.classList.add('in');
-  $('replay').hidden = false;
-  sound.sting();
-}
-function hideStamp() {
-  $('stamp').hidden = true;
-  $('replay').hidden = true;
-}
-$('replay').addEventListener('click', () => {
-  sound.click();
-  hideStamp();
-  if (scene3d && stage.dataset.view === '3d') scene3d.replay();
-  else showStamp(stage.dataset.route);
-});
-
-function setRoute(route, instant) {
-  if (stage.dataset.route === route) return;
-  stage.dataset.route = route;
-  hideStamp();
-  scene3d?.setRoute(route, { instant });
-  if (!scene3d || stage.dataset.view !== '3d') setTimeout(() => showStamp(route), instant ? 0 : 900);
-}
-
-function show(lift, pole, total) {
-  const phase = roundPhase(round, Date.now());
-  const n = round ? '#' + round.round_no + ' ' : '';
-  if (phase === 'open' || phase === 'closing') {
-    // Suspense: the split stays hidden until the server closes the round.
-    $('liftCount').textContent = '?';
-    $('poleCount').textContent = '?';
-    $('turnout').textContent = `${total} ${total === 1 ? 'vote' : 'votes'} in`;
-    scene3d?.setTurnout(total);
-    setRoute('round', false);
-    $('caseLabel').textContent = `02 / ROUND ${n}· ${total} VOTES SO FAR`;
-    $('verdict').textContent = phase === 'open' ? ENDINGS.round[0] : 'Counting the votes…';
-    $('punchline').textContent = ENDINGS.round[1];
-    return;
-  }
-  $('liftCount').textContent = lift;
-  $('poleCount').textContent = pole;
-  $('turnout').textContent = round ? `Round ${round.round_no}: ${lift + pole} ${lift + pole === 1 ? 'vote' : 'votes'}` : '';
-  scene3d?.setTurnout(-1);
-  const route = round ? round.outcome : 'waiting';
-  const fresh = revealSeen !== null && revealSeen !== round?.round_no;
-  setRoute(route, !fresh);
-  if (round) revealSeen = round.round_no;
-  $('caseLabel').textContent = round ? `02 / ROUND ${n}RESULT · ${lift + pole} VOTES` : '02 / DELIVERY STATUS';
+// Compact big tallies (128K) so a busy room never breaks the button layout.
+const fmt = (n) => n >= 10000 ? new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n) : String(n);
+function render(lift, pole) {
+  $('liftCount').textContent = fmt(lift);
+  $('poleCount').textContent = fmt(pole);
+  const route = leadingRoute(lift, pole);
+  if ($('stage').dataset.route !== route) $('stage').dataset.route = route;
+  $('caseLabel').textContent = '02 / DELIVERY STATUS · ' + (lift + pole).toLocaleString('en') + ' VOTES';
   $('verdict').textContent = ENDINGS[route][0];
   $('punchline').textContent = ENDINGS[route][1];
 }
@@ -191,7 +141,7 @@ async function closeRound() {
 
 function connect() {
   if (!url || !key) {
-    $('connection').textContent = 'SETUP NEEDED';
+    status('SETUP NEEDED', 'down');
     $('hint').textContent = 'Set your Supabase URL and publishable key to enable voting.';
     return;
   }
@@ -203,7 +153,7 @@ function connect() {
       localStorage.setItem('santa-voter', voter);
     }
   } catch (error) {
-    $('connection').textContent = 'SETUP NEEDED';
+    status('SETUP NEEDED', 'down');
     $('hint').textContent = 'Open on HTTPS or localhost with browser storage enabled.';
     console.error(error);
     return;
@@ -230,17 +180,14 @@ function connect() {
       voted = mine;
       if (revealSeen === null) revealSeen = r?.outcome ? r.round_no : -1;
       ready = true;
-      $('connection').textContent = live ? '● LIVE' : 'SYNCING';
-      const total = lift + pole;
-      if (round && !round.outcome && total > lastTotal && lastTotal >= 0) { sound.blip(); scene3d?.burst('any'); }
-      lastTotal = total;
-      if (roundPhase(round, Date.now()) !== 'open') $('hint').textContent = round ? 'Start the next round when the room is ready.' : 'Press start, then everyone has 12 seconds to vote.';
-      show(lift, pole, total);
-      tickClock();
+      status(live ? '● LIVE' : 'SYNCING', live ? 'live' : 'sync');
+      $('hint').textContent = voted ? 'Vote locked. Share the link to bring in backup.' : 'One vote per browser. Watch the leading route change live.';
+      render(lift.count ?? 0, pole.count ?? 0);
+      controls();
     } catch (error) {
       if (version !== refreshVersion) return;
-      $('connection').textContent = 'RECONNECTING';
-      $('hint').textContent = 'Could not reach the game. Run setup.sql (or migrations/002_rounds.sql) and refresh.';
+      status('RECONNECTING', 'down');
+      $('hint').textContent = 'Can’t reach the vote box. Retrying every few seconds…';
       ready = false;
       controls();
       console.error(error);
@@ -285,18 +232,18 @@ function connect() {
   });
 
   let pending;
-  const soon = () => { clearTimeout(pending); pending = setTimeout(refresh, 100); };
-  db.channel('santa:' + room)
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'delivery_votes', filter: 'room=eq.' + room }, soon)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'delivery_rounds', filter: 'room=eq.' + room }, soon)
-    .subscribe((status) => {
-      live = status === 'SUBSCRIBED';
-      if (ready) $('connection').textContent = live ? '● LIVE' : 'SYNCING';
-      if (live) refresh();
-    });
-  // Polling backs up the socket; faster while a round is running so the reveal never lags.
-  setInterval(() => { const ph = roundPhase(round, Date.now()); if (!live || !ready || ph === 'open' || ph === 'closing') refresh(); }, 2500);
-  setInterval(tickClock, 250);
+  db.channel('santa:' + room).on('postgres_changes', {
+    event: 'INSERT', schema: 'public', table: 'delivery_votes', filter: 'room=eq.' + room
+  }, () => {
+    clearTimeout(pending);
+    pending = setTimeout(refresh, 100);
+  }).subscribe((channelState) => {
+    live = channelState === 'SUBSCRIBED';
+    if (ready) status(live ? '● LIVE' : 'SYNCING', live ? 'live' : 'sync');
+    if (live) refresh();
+  });
+  // Recover missed events on reconnection; keep polling only if the socket is unavailable.
+  setInterval(() => { if (!live || !ready) refresh(); }, 5000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   refresh();
 }
