@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { ENDINGS, STAMPS, ROUND_SECONDS, readRoom, roundPhase } from './story.js';
 import { mountTracker } from './trackerUI.js';
+import { mountCctv } from './cctv.js';
 import { mountFlyover } from './flyover.js';
 import { sound } from './audio.js';
 import './style.css';
@@ -19,6 +20,7 @@ for (let i = 0; i < 24; i++) $('windows').append(document.createElement('span'))
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const flyover = mountFlyover({ reducedMotion, onFly: () => sound.bells() });
 mountTracker({ onFlyover: () => { sound.click(); flyover.fly(); } });
+mountCctv(document.getElementById('cctv'));
 
 // Sound stays off until asked for. A saved "on" waits for the first tap, since browsers block audio before a gesture.
 const soundBtn = $('soundToggle');
