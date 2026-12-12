@@ -177,6 +177,33 @@ footer button:active{transform:translateY(3px);box-shadow:0 1px 0 #c99a1f}
 .stage[data-view="flat"] .liftChip{display:none}
 
 @media(max-width:440px){.choices button{grid-template-columns:auto 1fr;grid-template-areas:"icon count" "text text";align-items:start;font-size:.85rem;gap:.5rem}.choices button .icon{grid-area:icon}.choices button>span:nth-child(2){grid-area:text}.choices strong{grid-area:count;justify-self:end;font-size:1.2rem}}
+
+.cctvTitle{font:700 .95rem Fredoka,sans-serif;margin:1.1rem 0 .5rem;display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;flex-wrap:wrap}
+.cctvTitle span{font:700 .72rem Nunito,sans-serif;color:var(--muted)}
+.cctv{display:grid;grid-template-columns:repeat(2,1fr);gap:.5rem;background:#0b1230;padding:.5rem;border-radius:16px}
+.cam{position:relative;padding:0;border:2px solid #2c3a66;border-radius:8px;overflow:hidden;background:#000;cursor:pointer;aspect-ratio:16/9;color:#cfe3ff}
+.cam svg{display:block;width:100%;height:100%;filter:saturate(.7) contrast(1.1)}
+.cam::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 2px,#0004 2px 3px);animation:flick 4s steps(2) infinite}
+.camTag,.camRec,.camTime,.camCap{position:absolute;font:700 .58rem ui-monospace,Menlo,monospace;text-shadow:0 1px 2px #000;z-index:1}
+.camTag{top:4px;left:6px;right:48px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.camRec{top:4px;right:6px;color:#ff5a5a;animation:blink 1.2s steps(2) infinite}
+.camTime{bottom:4px;right:6px;opacity:.8}.camCap{bottom:4px;left:6px;right:70px;text-align:left;color:#ffe08a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cam[aria-pressed=true]{grid-column:1/-1;border-color:var(--gold)}
+.cctv.zoomed .cam[aria-pressed=true] .camTag,.cctv.zoomed .cam[aria-pressed=true] .camCap{font-size:.8rem}
+.cBelt{animation:belt 6s linear infinite}
+.cElf{animation:bob 1.4s ease-in-out infinite;transform-origin:30px 50px}
+.cFly{animation:camFly 5s linear infinite}
+.cDrop{animation:drop 5s ease-in infinite}
+.cLoad .cBox{animation:bob 1.8s ease-in-out infinite}
+[data-phase=flying] .cDockSleigh,[data-phase=flying] .cLoad{display:none}
+[data-phase=before] .cFly,[data-phase=before] .cDrop,[data-phase=done] .cFly,[data-phase=done] .cDrop{display:none}
+[data-home=waiting] .cHomeBox{display:none}
+[data-phase=done] .cBelt,[data-phase=done] .cElf{animation:none}
+@keyframes belt{to{transform:translateX(-40px)}}
+@keyframes camFly{from{transform:translate(-70px,20px)}to{transform:translate(170px,14px)}}
+@keyframes drop{0%,40%{transform:translate(0,-10px);opacity:0}45%{opacity:1}75%{transform:translate(4px,30px);opacity:1}85%,100%{transform:translate(4px,30px);opacity:0}}
+@keyframes blink{50%{opacity:0}}
+@keyframes flick{50%{opacity:.85}}
+@media(max-width:420px){.camCap{display:none}.cam[aria-pressed=true] .camCap{display:block}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.snow{display:none}[data-route=lift] .gift{left:65%;top:45%}[data-route=pole] .gift{left:85%;top:54%}.cloud,.sleigh{display:none}}
 
 /* Badge reflects connection health; the winning route gets a tag after the reveal so the tally reads without the stage. */
