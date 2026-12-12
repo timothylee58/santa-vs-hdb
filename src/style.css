@@ -185,20 +185,21 @@ footer button:active{transform:translateY(3px);box-shadow:0 1px 0 #c99a1f}
 .cam svg{display:block;width:100%;height:100%;filter:saturate(.7) contrast(1.1)}
 .cam::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 2px,#0004 2px 3px);animation:flick 4s steps(2) infinite}
 .camTag,.camRec,.camTime,.camCap{position:absolute;font:700 .58rem ui-monospace,Menlo,monospace;text-shadow:0 1px 2px #000;z-index:1}
-.camTag{top:4px;left:6px}.camRec{top:4px;right:6px;color:#ff5a5a;animation:blink 1.2s steps(2) infinite}
+.camTag{top:4px;left:6px;right:48px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.camRec{top:4px;right:6px;color:#ff5a5a;animation:blink 1.2s steps(2) infinite}
 .camTime{bottom:4px;right:6px;opacity:.8}.camCap{bottom:4px;left:6px;right:70px;text-align:left;color:#ffe08a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cam[aria-pressed=true]{grid-column:1/-1;border-color:var(--gold)}
 .cctv.zoomed .cam[aria-pressed=true] .camTag,.cctv.zoomed .cam[aria-pressed=true] .camCap{font-size:.8rem}
 .cBelt{animation:belt 6s linear infinite}
 .cElf{animation:bob 1.4s ease-in-out infinite;transform-origin:30px 50px}
-.cFly{animation:fly 5s linear infinite}
+.cFly{animation:camFly 5s linear infinite}
 .cDrop{animation:drop 5s ease-in infinite}
 .cLoad .cBox{animation:bob 1.8s ease-in-out infinite}
 [data-phase=flying] .cDockSleigh,[data-phase=flying] .cLoad{display:none}
 [data-phase=before] .cFly,[data-phase=before] .cDrop,[data-phase=done] .cFly,[data-phase=done] .cDrop{display:none}
 [data-home=waiting] .cHomeBox{display:none}
+[data-phase=done] .cBelt,[data-phase=done] .cElf{animation:none}
 @keyframes belt{to{transform:translateX(-40px)}}
-@keyframes fly{from{transform:translate(-70px,20px)}to{transform:translate(170px,14px)}}
+@keyframes camFly{from{transform:translate(-70px,20px)}to{transform:translate(170px,14px)}}
 @keyframes drop{0%,40%{transform:translate(0,-10px);opacity:0}45%{opacity:1}75%{transform:translate(4px,30px);opacity:1}85%,100%{transform:translate(4px,30px);opacity:0}}
 @keyframes blink{50%{opacity:0}}
 @keyframes flick{50%{opacity:.85}}
